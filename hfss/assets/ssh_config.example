@@ -1,0 +1,13 @@
+# Use these entries in the client OpenSSH configuration or pass the file with ssh -F.
+Host lab-hfss
+    HostName compute.example.org
+    User engineer
+
+Host lab-bastion
+    HostName gateway.example.org
+    User engineer
+
+Host partner-hfss
+    HostName aedt.internal.example.org
+    User partner
+    ProxyJump lab-bastion

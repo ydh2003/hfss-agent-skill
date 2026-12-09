@@ -1,0 +1,3 @@
+interface:
+  display_name: "HFSS Automation"
+  short_description: "Operate HFSS on configured Linux servers"
