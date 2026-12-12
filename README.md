@@ -1,17 +1,48 @@
-# hfss-agent-skill
+# HFSS Agent Skill
 
-通过 SSH 在 Linux 上盘点、编辑、求解和检查 Ansys HFSS 工程。不要求常驻自建服务。
+**让 Agent 通过 SSH 操作 Ansys HFSS，从盘点工程到交付可核验的 S 参数。** 使用 AEDT 原生批处理和 ScriptEnv，不需要常驻控制服务。
 
-## 安装与使用
+简体中文 · [English](README.en.md)　|　[快速开始](#快速开始) · [批处理](hfss/references/batch.md) · [交互会话](hfss/references/grpc.md) · [MIT](LICENSE)
 
-下载本仓库，将整个 `hfss/` 复制到项目或用户的 `.agents/skills/`。在客户端选择 `$hfss`，给出 SSH alias、安装 profile 和目标工程。服务器需已安装相应 AEDT 及授权。不要上传私有配置到公共仓库。
+![三端口 Tee 示意图与实际仿真曲线：8 至 10 GHz 扫频 41 点，9 GHz 时 S21 为 −8.33 dB。](docs/images/tee-sweep.svg)
 
-1. 按[配置说明](hfss/references/profiles.md)准备环境，将完整 `hfss/scripts/` 放到服务器同一目录。`aedt.sh` 用配套 Python 检查绑定；`batch.py` 使用 CPython 3.10+。
-2. [原生批处理](hfss/references/batch.md)：`inspect` 盘点设计、端口与分析，`solve` 只请求指定 nominal setup，`extract-existing` 核对结果回执、网格与端口。`status/collect` 不触发新求解。
-3. [指定 gRPC 会话](hfss/references/grpc.md)：普通脚本须同时传 `--start-ticks --project-file --design`，自行打开并校验工程的脚本使用 `--opens-project`。仅有连接回执不是任务成功。`variables.py` 支持成组核对、改参和读回。
+## 从一句请求到一份 S3P
 
-## v0.2.0-alpha.1 验证边界
+> `$hfss` 先在副本里列出 Tee.aedt 的设计和端口。只求解 TeeModel 的 Setup1，检查收敛后导出 Sweep1。确认端口顺序、50 Ω 和全部 41 个频点，不要重跑其他设计。
 
-针对 Linux 2024 R1，独立副本上的只读盘点已验证。未求解副本导出报错时 AEDT 也可能返回 0，因此必须核验产物。目标 setup 名称可识别；许可连接曾阻止完整求解。不要把原生许可、收敛、真实 gRPC 编辑或成功网络导出当作已在你的安装上验证。使用 `python -B -m unittest discover -s tests` 运行不需要 AEDT 的测试。
+图左是结构示意，右侧来自一次 Linux AEDT 2026 R1 仿真。这个例子里，**求解成功后第一次导出仍然失败了**：空的 variation 没有选中已求解的数据。指定 `offset='0in'` 后才得到有效的 `.s3p`。
 
-[Skill 入口](hfss/SKILL.md) · [MIT](LICENSE)
+| 工程师要确认什么？ | 这个例子如何核对？ |
+|---|---|
+| 求的是哪个模型？ | `inspect` 读取设计、激励、setup 和 sweep；`solve` 只请求 `TeeModel:Nominal:Setup1`。 |
+| 结果收敛了吗？ | 单独检查日志：第 2 次自适应迭代最大 ΔS 为 0.00829，低于目标 0.02；插值扫频也有收敛记录。 |
+| 文件能交给电路端吗？ | `extract-existing` 对照端口标签、阻抗和完整频率网格，`collect` 再核对文件摘要。物理参考面仍需人工确认。 |
+
+在另一次无解测试中，AEDT 2024 R1 返回了退出码 `0`，但日志报错。工具将任务标为失败。**进程退出、数值收敛和文件有效是三件事。**
+
+## 快速开始
+
+1. 将整个 [hfss/](hfss) 放入支持 `SKILL.md` 的客户端的技能目录，例如 `.agents/skills/`。指定 SSH 别名、安装配置和目标工程。
+2. Linux 服务器需要已授权的 AEDT。按[环境说明](hfss/references/profiles.md)准备私有配置，把完整的 [scripts/](hfss/scripts) 目录放到服务器。批处理用 CPython 3.10+。
+3. 先盘点，不求解。下面在服务器的仓库根目录运行。把两个路径换成自己的配置和已保存、未打开的独立工程。
+
+```bash
+source /path/to/aedt-profile.sh
+export HFSS_LAUNCHER="${HFSS_LAUNCHER:-$HFSS_INSTALL/ansysedt}"
+project=/path/to/Tee.aedt
+lab=$(mktemp -d)
+python3 hfss/scripts/batch.py inspect --project "$project" --run-dir "$lab/list"
+```
+
+先看 `inventory.designs`，再用 `--design TeeModel` 和新目录查看端口及 sweep。**列出的定义不代表已有解。** 有外部依赖的工程需另行准备，不能只复制 `.aedt`。
+
+## 按任务选择入口
+
+| 需求 | 用什么 |
+|---|---|
+| 求解一个 setup，或只提取已有解 | [批处理与导出规格](hfss/references/batch.md) · 每次使用新目录，不自动扩大求解范围 |
+| 在指定会话改一组变量 | [ScriptEnv / gRPC](hfss/references/grpc.md) · 核对 PID、启动时间、工程全路径和设计；默认不保存 |
+| SSH 中断后查结果 | `status` 读记录，`collect` 复核已验证的导出；先检查再决定是否重试 |
+| 将网络交给电路端 | [Touchstone 验收](hfss/references/results.md) · [配套 ADS Agent Interface](https://github.com/ydh2003/ads-agent-interface) |
+
+**v0.2.0-alpha.1** · 上例使用支持手动 HPC 的 Direct 设置，不是任意工程的默认值。2024 R1 已验证盘点与失败识别，许可连接曾阻止新解。仅校验带端口标签、单一正实参考阻抗的 Touchstone 1.x S 参数。没有 AEDT 也可以运行 `python -B -m unittest discover -s tests`。
