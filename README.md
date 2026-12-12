@@ -50,3 +50,5 @@ python3 hfss/scripts/batch.py inspect --project "$project" --run-dir "$lab/list"
 ## 后续本地验证
 
 Linux AEDT 2026 R1 已在厂商 Tee 示例上完成单核自动 HPC 定向求解、指定 variation 的三端口导出和关联校验。详见[批处理选项](hfss/references/batch.md)。独立 Python 3.13 + PyAEDT 使用本地 UDS 重连同一进程、修改副本并保存重开，见[交互路线](hfss/references/grpc.md)。同一安装上还验证了 PyAEDT-MCP 的 stdio 连接、项目和设计枚举、配置导出与保留进程断开。不是 2024 R1 或 MCP 全功能验收。
+
+**本地候选**：[2021 R1 固定安装、原生副本与同一 GUI 任务](hfss/references/legacy-2021.md)。仅验证厂商样例，不代表任意旧工程已验收。

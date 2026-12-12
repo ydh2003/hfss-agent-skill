@@ -43,3 +43,5 @@ Read `inventory.designs`, then repeat with `--design TeeModel` and a new directo
 - [Review the network](hfss/references/results.md) before using it in a circuit. See the companion [ADS Agent Interface](https://github.com/ydh2003/ads-agent-interface).
 
 **v0.2.0-alpha.1** · The example used Direct solver settings compatible with manual HPC. The 2024 R1 test covered inventory and error detection; licensing blocked a fresh solve there. Verification covers labeled Touchstone 1.x S data with one positive real reference impedance. Run `python -B -m unittest discover -s tests` without AEDT.
+
+**Local candidate:** [2021 R1 pin, native staging and repeated GUI tasks](hfss/references/legacy-2021.md). Tested on a vendor fixture, not arbitrary historical projects. The optional later-build session experiments are described in the [interactive guide](hfss/references/grpc.md).

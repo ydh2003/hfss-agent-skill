@@ -1,6 +1,6 @@
 # Guarded batch runs
 
-On the Linux host, source the profile and set `HFSS_LAUNCHER` to an absolute executable that accepts AEDT flags. Use a trusted self-contained, saved .aedt, not an open project. The helper copies only that file and, for extract-existing or inspect --with-results, its sibling .aedtresults. Linked designs, external libraries, archives and unusual directory conventions need separate staging. Check free space before copying results. Use CPython 3.10+, not embedded IronPython, for batch.py. Each run directory must not yet exist.
+On the Linux host, source the profile and set `HFSS_LAUNCHER` to an absolute executable that accepts AEDT flags. Use a trusted self-contained, saved .aedt, not an open project. The helper copies only that file and, for extract-existing or inspect --with-results, its sibling .aedtresults. Linked designs, external libraries, archives and unusual directory conventions need separate staging. Check free space before copying results. Use CPython 3.10+, not embedded IronPython, for batch.py by default. The [guarded 2021 route](legacy-2021.md) was separately exercised on a 3.6.8 client. Read it before opening a native 2021 project; that route requires an installation pin. Each run directory must not yet exist.
 
 ```bash
 source "$profile"

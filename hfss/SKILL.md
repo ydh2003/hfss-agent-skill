@@ -12,3 +12,5 @@ Resolve the user's SSH alias and [installation profile](references/profiles.md).
 3. Separate completion, convergence and [network verification](references/results.md). Report the evidence level, artifact and limitations. Inspect status and logs after any interruption; never blindly repeat a mutation or solve.
 
 Linux 2024 R1 is the reference for the bundled CPython and native inventory. Verify any other build and any optional PyAEDT environment independently. Never change a vendor installation to satisfy a helper.
+
+Older designs: [native 2021 R1 guard and dedicated GUI tasks](references/legacy-2021.md). Use a reviewed installation pin and a single-scope inventory. Never drop the guard or upgrade a project on failure.
