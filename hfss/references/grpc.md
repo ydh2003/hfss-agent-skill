@@ -28,5 +28,14 @@ The TCP ownership check in `session.py` deliberately does not accept a Unix sock
 
 This is a tested alternative, not a new required dependency. Installing PyAEDT does not establish that PyAEDT-MCP, its graphics dependencies or a live MCP connection work on that host.
 
-
 PyAEDT 1.11.0 CLI specifics: `pyaedt --json export config --port "$port" --project Tee --design TeeModel --output "$new_json"` returned setup and boundary data. `pyaedt --json run task.py --port "$port"` in ordinary CPython mode ran a child interpreter; it did **not** inject a bound desktop. Supply the verified PID and port to your trusted child explicitly and recheck the project there. In a separate test `Hfss.export_touchstone` with the solved `offset` variation and 50-ohm renormalization matched native BatchExtract over all 369 complex values (maximum absolute difference below 2e-15). This does not establish compatibility for other builds or mixed-mode data.
+
+## Optional PyAEDT-MCP via stdio
+
+A Linux 2026 R1 qualification used CPython 3.13.18, `ansys-aedt-mcp==0.6.1`, `pyaedt==1.11.0` and a separate virtual environment. Use a host-approved interpreter and package source. Run `ansys-aedt-mcp --transport stdio` in the selected host environment; do not start an HTTP listener. Pass the selected `ANSYSEM_ROOT261` explicitly to the child. The test client initially omitted this variable and got a false negative from `check_aedt_installed`. Do not forward the entire shell or save private variables in a shared configuration.
+
+1. Start with no implicit connection. Call `check_aedt_installed`, `check_aedt_status`; match the dedicated session's PID and port to the prior independent check. Do not rely on discovery order.
+2. `connect_to_aedt` takes the explicit port, version, non-graphical flag, project and design names. Omit `app_type` on attach: in this version it can create a design. Validate `list_projects` and `list_designs`. Names alone are not path bindings. Use a private copy and independently check its path before writes.
+3. `export_config` to a new absolute JSON path returned the requested setup in the test. Call `disconnect_from_aedt` with `close_projects=false` and `close_desktop=false` and check the original process again. The test client reconnected via the CLI before retiring its own desktop. No live user session was adopted.
+
+This verifies discovery, attach, inspection and configuration export, not arbitrary MCP tool execution. The server can execute code: use it only with trusted clients and scripts. A second Linux host with glibc 2.17 could run PyAEDT but could not resolve the graphics dependency `pdf-oxide` with binary wheels alone. Do not replace shared libraries for this optional route.
