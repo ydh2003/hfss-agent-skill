@@ -139,6 +139,16 @@ def batch(args):
             raise ValueError('use an absolute launcher path')
         cmd = [launcher, '-ng', '-LogFile', str(run / 'aedt.log')]
         if args.command == 'inspect':
+            rec['with_results'] = bool(getattr(args, 'with_results', False))
+            env['HFSS_BATCH_RESULTS'] = '1' if rec['with_results'] else '0'
+            if rec['with_results']:
+                if not args.design:
+                    raise ValueError('--with-results requires --design')
+                rec['results_sha256'] = tree_digest(results)
+                copied = dst.with_suffix('.aedtresults')
+                shutil.copytree(str(results), str(copied))
+                if tree_digest(copied) != rec['results_sha256']:
+                    raise ValueError('solution changed while staging')
             cmd += ['-BatchExtract', str(HERE / 'inventory.py')]
         elif args.command == 'solve':
             rec['setup'] = require_name(args.setup)
@@ -179,6 +189,8 @@ def batch(args):
             raise RuntimeError('source project changed')
         if args.command == 'inspect':
             rec['inventory'] = receipt(run, 'inventory.json', rec)
+            if rec['with_results'] and 'solved_variations' not in rec['inventory']:
+                raise ValueError('missing result inventory')
             rec['state'] = 'inspected'
         elif args.command == 'solve':
             folder = dst.with_suffix('.aedtresults') / (args.design + '.results')
@@ -217,6 +229,8 @@ def main():
         p.add_argument('--design', required=name!='inspect')
         p.add_argument('--run-dir', type=Path, required=True)
         p.add_argument('--timeout', type=float, help='optional deadline in seconds; reconcile before retry')
+        if name == 'inspect':
+            p.add_argument('--with-results', action='store_true', help='copy results and list driven solutions for --design')
         if name == 'solve':
             p.add_argument('--setup', required=True)
             p.add_argument('--cores', type=int, default=1)

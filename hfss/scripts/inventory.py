@@ -25,6 +25,17 @@ if name:
     report.update(design=name, solution_type=design.GetSolutionType(), setups=setups,
                   sweeps=dict((s, list(analysis.GetSweeps(s))) for s in setups),
                   excitations=[{'name': n, 'type': k} for n, k in zip(raw[::2], raw[1::2])])
+    if os.environ.get('HFSS_BATCH_RESULTS') == '1':
+        solved = {}
+        solutions = design.GetModule('Solutions')
+        for setup in setups:
+            for sweep in ['LastAdaptive'] + report['sweeps'][setup]:
+                key = setup + ' : ' + sweep
+                result = solutions.ListVariations(key)
+                if result is None:
+                    raise ValueError('No variation response for ' + key)
+                solved[key] = list(result)
+        report['solved_variations'] = solved
 path = os.path.join(os.path.dirname(expected), 'inventory.json')
 if os.path.exists(path) or os.path.exists(path + '.part'):
     raise ValueError('Expected fresh inventory output')
