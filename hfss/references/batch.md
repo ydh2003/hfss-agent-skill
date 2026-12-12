@@ -9,7 +9,7 @@ python3 "$helpers/batch.py" inspect --project "$project" --run-dir "$new_listing
 python3 "$helpers/batch.py" inspect --project "$project" --design "$design" --run-dir "$new_detail"
 ```
 
-Use the first call to discover designs, the second for setup/sweep and excitation metadata. These are definitions, not proof of solved data. Native `-ng -BatchExtract` is restricted; the inventory getters were exercised on Linux 2024 R1 only. Select one explicit nominal setup; confirm resources, license and setup scope before running. Use a scheduler or persistent shell for long work.
+Use the first call to discover designs, the second for setup/sweep and excitation metadata. These are definitions, not proof of solved data. Native `-ng -BatchExtract` is restricted; the inventory getters were exercised on Linux 2024 R1 and 2026 R1. Select one explicit nominal setup; confirm resources, license and setup scope before running. Use a scheduler or persistent shell for long work.
 
 ```bash
 python3 "$helpers/batch.py" solve --project "$project" --design "$design" --setup "$setup" --cores 1 --run-dir "$new_solve"
@@ -26,3 +26,11 @@ python3 "$helpers/batch.py" collect "$new_export"
 ```
 
 Only driven networks, positive real renormalization and explicit Touchstone 1.x S RI/MA/DB with `! Port[1] = name` labels are supported by this verifier. Missing labels require an independently reviewed mapping, not invented names. No interpolation. Verify physical terminal order, reference plane and provenance separately. `collect` rehashes the network. Failed AEDT commands can return zero: inspect status.json, logs, receipt and artifact. A stale running state or deadline (optional --timeout seconds) is not proof of termination. Reconcile before retrying.
+
+## AEDT 2026 R1: auto scheduling and linked export
+
+A setup that chooses Direct/Iterative automatically can reject manual HPC settings. Do **not** silently change its solver type or retry. If this design and build support automatic HPC, add `--auto-hpc --cores 1` to `solve`. This sends `-Local -auto -machinelist list=localhost:-1:1:90%:0`, with the requested local core count substituted. Verify the cores and scheduling mode in the actual log. See the installed HFSS Help, Getting Started with Electronics Desktop, `-Auto` and `-MachineList`. This is not a cluster submission option.
+
+For a new solution, point `extract-existing --from-solve` to the solved copy **in its original run directory**. The helper checks project, design, setup, the prior log, post-solve project hash and complete results file tree before extraction. It rechecks the copied inputs. Allow for the I/O cost of hashing large results. On success the export records `solve_id`, `solve_log_sha256`, `results_sha256` and `solve_evidence`. Plain `extract-existing` is still available for historical results, with no claim to a particular run. Receipts assume a trusted private directory, not signed provenance.
+
+Linux AEDT 2026.1.0, a standalone vendor Tee example: `TeeModel:Nominal:Setup1`, `Sweep1`, `offset='0in'`, three ports `Port1` to `Port3`, 50 ohms, 41 points from 8 to 10 GHz in 50 MHz steps. The empty variation was rejected despite a successful solve; use the actual solved variation, not an assumed blank string. `evidence` counts explicit scoped adaptive and interpolating completion messages and captures the last reported pass and max delta S for this log format. The counts are not general convergence judgments: consider solution type, expected number of sweeps, final criteria and warnings. Continue to treat `converged: null` as unassessed.

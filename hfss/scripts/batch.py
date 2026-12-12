@@ -24,6 +24,51 @@ def digest(path):
     return sha.hexdigest()
 
 
+def tree_digest(root):
+    """Bind the entire sibling results tree, not just the project name."""
+    h = hashlib.sha256()
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError('expected real results directory')
+    for path in sorted(root.rglob('*')):
+        if path.is_symlink() or not (path.is_dir() or path.is_file()):
+            raise ValueError('unexpected result file type')
+        if path.is_file():
+            h.update(path.relative_to(root).as_posix().encode('utf-8') + b'\0')
+            h.update(digest(path).encode('ascii'))
+    return h.hexdigest()
+
+
+def solve_evidence(run, rec):
+    # This parser deliberately recognizes only a scoped, single interpolating sweep.
+    key = 'Project:{}, {} : [PROFILE]'.format(Path(rec['project']).stem, rec['setup'])
+    adaptive = sweep = 0
+    last = None
+    with (run / 'aedt.log').open(encoding='utf-8-sig', errors='replace') as lines:
+        for raw in lines:
+            if key in raw:
+                text = raw.split(key, 1)[1].strip()
+                adaptive += int(text.startswith('Adaptive Passes converged ('))
+                sweep += int(text.startswith('Interpolating sweep converged ('))
+            prefix = key.replace('[PROFILE]', '[CONVERGE]')
+            if prefix in raw:
+                match = re.search(r'Pass Number:\s*(\d+);.*Max Mag\. Delta S:\s*([0-9.eE+-]+);', raw)
+                if match:
+                    last = {'pass': int(match[1]), 'max_delta_s': float(match[2])}
+    return {'adaptive_messages': adaptive, 'interpolating_messages': sweep, 'last_adaptive': last}
+
+
+def bind_solve(src, results, req):
+    previous = json.loads((src.parent / 'status.json').read_text(encoding='utf-8'))
+    if (previous.get('operation') != 'solve' or previous.get('state') != 'solve_completed'
+            or previous.get('project') != str(src) or previous.get('design') != req['design']
+            or previous.get('setup') != req['setup'] or not previous.get('run_id')
+            or previous.get('solved_project_sha256') != digest(src)
+            or previous.get('log_sha256') != digest(src.parent / 'aedt.log')
+            or previous.get('results_sha256') != tree_digest(results)):
+        raise ValueError('solve identity, scope or artifacts changed')
+    return previous
+
+
 def store(path, record):
     tmp = path.with_suffix('.tmp')
     tmp.write_text(json.dumps(record, indent=2, allow_nan=False) + '\n', encoding='utf-8')
@@ -98,13 +143,18 @@ def batch(args):
         elif args.command == 'solve':
             rec['setup'] = require_name(args.setup)
             rec['scope'] = args.design + ':Nominal:' + args.setup
-            cmd += ['-monitor', '-Local', '-machinelist', 'num=' + str(args.cores), '-BatchSolve', rec['scope']]
+            rec['auto_hpc'] = getattr(args, 'auto_hpc', False)
+            cmd += ['-monitor', '-Local']
+            if rec['auto_hpc']:
+                cmd += ['-auto', '-machinelist', 'list=localhost:-1:{}:90%:0'.format(args.cores)]
+            else:
+                cmd += ['-machinelist', 'num=' + str(args.cores)]
+            cmd += ['-BatchSolve', rec['scope']]
         else:
             if results.is_symlink() or not results.is_dir():
                 raise ValueError('extract-existing requires sibling .aedtresults')
             if any(p.is_symlink() for p in results.rglob('*')):
                 raise ValueError('stage real result files, not symlinks')
-            shutil.copytree(str(results), str(dst.with_suffix('.aedtresults')))
             plan = json.loads(args.spec.read_text(encoding='utf-8'))
             names, grid = plan['ports'], plan['freq_hz']
             z = float(plan['ohm'])
@@ -113,6 +163,15 @@ def batch(args):
             rec.update(setup=require_name(plan['setup']), sweep=require_name(plan['sweep']),
                        variation=plan['variation'], ports=names, freq_hz=grid, ohm=z,
                        output='network.s{}p'.format(len(names)))
+            copied = dst.with_suffix('.aedtresults')
+            linked = getattr(args, 'from_solve', False)
+            if linked:
+                previous = bind_solve(src, results, rec)
+                rec.update(solve_id=previous['run_id'], results_sha256=previous['results_sha256'],
+                           solve_log_sha256=previous['log_sha256'], solve_evidence=previous['evidence'])
+            shutil.copytree(str(results), str(copied))
+            if linked and (tree_digest(copied) != rec['results_sha256'] or digest(dst) != previous['solved_project_sha256']):
+                raise ValueError('solution changed while staging')
             store(run / 'request.json', rec)
             cmd += ['-BatchExtract', str(HERE / 'export.py')]
         normal = invoke(run, rec, cmd + [str(dst)], env, args.timeout)
@@ -125,7 +184,9 @@ def batch(args):
             folder = dst.with_suffix('.aedtresults') / (args.design + '.results')
             if not normal or not folder.is_dir() or not any(p.is_file() and p.stat().st_size for p in folder.rglob('*')):
                 raise RuntimeError('no normal completion or fresh design results')
-            rec.update(state='solve_completed', solve_completed=True)
+            rec.update(state='solve_completed', solve_completed=True, evidence=solve_evidence(run, rec),
+                       log_sha256=digest(run / 'aedt.log'), solved_project_sha256=digest(dst),
+                       results_sha256=tree_digest(dst.with_suffix('.aedtresults')))
         else:
             receipt(run, 'export.json', rec)
             path = run / rec['output']
@@ -159,8 +220,10 @@ def main():
         if name == 'solve':
             p.add_argument('--setup', required=True)
             p.add_argument('--cores', type=int, default=1)
+            p.add_argument('--auto-hpc', action='store_true', help='local auto scheduling with a core limit; AEDT 2026 R1')
         if name == 'extract-existing':
             p.add_argument('--spec', type=Path, required=True)
+            p.add_argument('--from-solve', action='store_true', help='verify the adjacent solve receipt, log and results')
     args = parser.parse_args()
     if not args.command:
         parser.error('choose a command')
