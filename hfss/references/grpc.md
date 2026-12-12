@@ -1,35 +1,19 @@
-# Use a specific AEDT gRPC session
+# Selected Linux gRPC sessions
 
-Run the client code on the AEDT host via SSH. For a Linux 2024 R1 installation using the bundled DesktopPlugin binding, the profile uses `HFSS_CONNECT_STYLE=port`. For bindings that document `Connect(machine, port)`, the helper can use `HFSS_CONNECT_STYLE=host-port`. Use matching Python, binding and installed edition. Use the site's supported transport for the chosen build. A plain TCP listener on older AEDT builds can be unencrypted and unauthenticated. Keep its ingress restricted to the intended environment.
+Use `bash "$helpers/aedt.sh" "$profile" doctor` to check the selected interpreter and binding. This does not check a license or live server. Use an explicitly selected gRPC-enabled session or start a dedicated session in a persistent remote shell:
 
-1. To create a session, choose a free port and launch AEDT through the profile from a remote terminal that will stay open or an existing job/session manager. The launcher runs in the foreground, so subsequent calls go through another SSH connection. For a user-selected session already serving gRPC, use its explicit port and PID instead.
+```bash
+bash "$helpers/aedt.sh" "$profile" launch --port "$port"
+```
 
-   ```bash
-   bash "$helpers/aedt.sh" "$profile" launch --port "$port"
-   # For a build and task that support a headless session:
-   # bash "$helpers/aedt.sh" "$profile" launch --port "$port" --non-graphical
-   ```
+Only use a verified access-controlled environment. Older listeners may be unauthenticated and listen on all interfaces. Do not expose them to untrusted networks. For a qualified non-graphical build add `--non-graphical`. Identify the current user's actual AEDT PID owning the listener with `ss -ltnp`, not a wrapper PID. Never adopt or close an unrelated session.
 
-   Keep the site's normal license environment and user setup. If AEDT starts but the listener does not appear, check the launch log and GUI for first-run or license dialogs before trying another port.
+```bash
+bash "$helpers/aedt.sh" "$profile" connect --pid "$pid" --port "$port"
+bash "$helpers/aedt.sh" "$profile" connect --pid "$pid" --port "$port" --start-ticks "$ticks" \
+  --project-file "$absolute_copy" --design "$design" --script "$helpers/variables.py"
+```
 
-2. Identify the AEDT process that owns the chosen listener. Inspect the launch log and the current user's AEDT processes. Use `ss -ltnp` or `netstat -lntp` to associate the port with a PID. Use the actual AEDT PID when a wrapper starts a child. Then connect read-only:
+The first call inspects only. Copy the start ticks from its HFSS_SESSION record. The second prints local variable expressions. For a reviewed edit add `--arg=--edits --arg="$plan"` with an absolute JSON file such as `[{"name":"w","expect":"2mm","value":"3mm"}]`. One ChangeProperty call follows all prechecks. It is not an atomic rollback guarantee. Saving is off unless `--arg=--save` is supplied; this saves the entire project, including any unrelated dirty edits. Verify persistence independently. This helper is experimental until validated on the exact solution type.
 
-   ```bash
-   bash "$helpers/aedt.sh" "$profile" connect --port "$port" --pid "$pid"
-   ```
-
-   Use the resulting `HFSS_SESSION` record to confirm executable directory, version, PID and process start ticks. Project and design are null in an empty session. A wrong PID, stale start value, mismatched installation or missing listener stops the helper before it runs a task script. The helper releases its client connection at the end of each successful attach.
-
-3. Reconnect with the same PID, port and start ticks to run a trusted script. Pass the expected active project and design when the task depends on them. A script that opens its own project should check the full project path and explicitly select and verify the target design before changing it. The helper supplies `oDesktop` in the script.
-
-   ```bash
-   bash "$helpers/aedt.sh" "$profile" connect \
-     --port "$port" --pid "$pid" --start-ticks "$start_ticks" \
-     --project "$project" --design "$design" --script "$script_path"
-   ```
-
-   Use ordinary AEDT calls, for example `oDesktop.OpenProject(path)` for an isolated copy or `project.SetActiveDesign(name)` to select a named design. Confirm the current HFSS solution type and analysis setup. Prefer the target build's script recorder or scripting reference for object edits, setup options and solves. See [results](results.md) for completion and export.
-
-Serialize changes against one GUI session. If a request timed out or SSH dropped, check AEDT messages, the solver and output files before a retry. When done with a task-owned session, close it from the GUI or through its job/session manager after saving any requested changes. Leave user-owned sessions available.
-
-[Ansys Desktop API](https://aedt.docs.pyansys.com/version/stable/API/_autosummary/ansys.aedt.core.desktop.Desktop.html) · [Ansys gRPC transport modes](https://aedt.docs.pyansys.com/version/stable/Getting_started/ClientServer.html)
+A trusted script that opens and validates its own project may use `--opens-project` instead of `--project-file` and `--design`. The script runs as `__main__`, with `oDesktop`, `oAnsoftApplication` and only explicitly repeated `--arg` arguments. Return normally: even `sys.exit(0)` counts as early termination. Require zero process exit **and** the matching final HFSS_TASK with `state=script_completed`. HFSS_SESSION means connected only. The lock coordinates these scripts, not a human switching windows. Check the target again before every write. The client releases its connection; leave user-owned sessions running.

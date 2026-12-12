@@ -1,23 +1,28 @@
-# Native batch solve and extraction
+# Guarded batch runs
 
-Confirm `BatchSolve`, `BatchExtract` and any switches against the selected AEDT build or prior run evidence. On Linux AEDT 2021 R1, `-ng -BatchSolve` and `-ng -BatchExtract` are established routes. The `-ng -RunScriptAndExit` combination failed before script execution in that environment. Check exact-version support if another task needs a startup script.
-
-Copy the project and required external dependencies to a unique run directory. Inspect enabled designs and setups before using `BatchSolve` on a multi-design project. Use a copy scoped to the intended designs and setups when the build's batch command solves every enabled one. Keep an untouched copy of the source when investigating a project conversion issue.
-
-Use the site launcher with its normal environment. For the tested 2021 R1 flag ordering:
+On the Linux host, source the profile and set `HFSS_LAUNCHER` to an absolute executable that accepts AEDT flags. Use a trusted self-contained, saved .aedt, not an open project. The helper copies only that file and, for extract-existing, its sibling .aedtresults. Linked designs, external libraries, archives and unusual directory conventions need separate staging. Check free space before copying results. Use CPython 3.10+, not embedded IronPython, for batch.py. Each run directory must not yet exist.
 
 ```bash
 source "$profile"
-aedt_launcher="${HFSS_LAUNCHER:-$HFSS_INSTALL/ansysedt}"
-
-"$aedt_launcher" -ng -BatchSolve -monitor -LogFile "$run_dir/solve.log" \
-    "$project_copy" > "$run_dir/solve.stdout" 2>&1
-
-# After verifying completion, run an extraction script written for this build's runtime.
-"$aedt_launcher" -ng -BatchExtract "$extract_script" \
-    "$project_copy" > "$run_dir/extract.stdout" 2>&1
+export HFSS_LAUNCHER="${HFSS_LAUNCHER:-$HFSS_INSTALL/ansysedt}"
+python3 "$helpers/batch.py" inspect --project "$project" --run-dir "$new_listing"
+python3 "$helpers/batch.py" inspect --project "$project" --design "$design" --run-dir "$new_detail"
 ```
 
-Check the solve exit code and logs before starting extraction. Set cores, memory, scheduler and license behavior according to the site and task. For a long solve use the site's job runner or a persistent remote shell. Preserve the run directory and solver identity for follow-up if the connection drops.
+Use the first call to discover designs, the second for setup/sweep and excitation metadata. These are definitions, not proof of solved data. Native `-ng -BatchExtract` is restricted; the inventory getters were exercised on Linux 2024 R1 only. Select one explicit nominal setup; confirm resources, license and setup scope before running. Use a scheduler or persistent shell for long work.
 
-The extraction script should select the intended project and design and write an explicit artifact path. Use the build's native scripting runtime for that script. Check [results](results.md) for verification and handoff.
+```bash
+python3 "$helpers/batch.py" solve --project "$project" --design "$design" --setup "$setup" --cores 1 --run-dir "$new_solve"
+```
+
+Requires a successful exit, no recognized error, normal completion and fresh per-design results. This is not convergence evidence. Review log scope, adaptive passes and achieved criteria (where applicable ExportConvergence and ExportProfile). `converged: null` is unknown. The targeted 2024 R1 command is `-ng -BatchSolve Design:Nominal:Setup project.aedt`; other versions may require a scoped copy. Do not automatically fall back to solving the entire project. In one Linux 2021 R1 environment `-ng -RunScriptAndExit` failed before playback.
+
+Only after checking the solution, point this separate command at the solved .aedt **in the solve directory** or a previously solved project. Provide an absolute JSON spec: `{"setup":"Setup1","sweep":"Sweep1","variation":"","ports":["Port1","Port2"],"ohm":50,"freq_hz":[1000000000,2000000000]}`. Use the exact variation, expected exported labels and complete frequency grid. The example is illustrative, not universal.
+
+```bash
+python3 "$helpers/batch.py" extract-existing --project "$solved_copy" --design "$design" --spec "$spec" --run-dir "$new_export"
+python3 "$helpers/batch.py" status "$new_export"
+python3 "$helpers/batch.py" collect "$new_export"
+```
+
+Only driven networks, positive real renormalization and explicit Touchstone 1.x S RI/MA/DB with `! Port[1] = name` labels are supported by this verifier. Missing labels require an independently reviewed mapping, not invented names. No interpolation. Verify physical terminal order, reference plane and provenance separately. `collect` rehashes the network. Failed AEDT commands can return zero: inspect status.json, logs, receipt and artifact. A stale running state or deadline (optional --timeout seconds) is not proof of termination. Reconcile before retrying.
