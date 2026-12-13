@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/hfss-controller/task-result.schema.json",
+  "type": "object",
+  "required": ["schema_version", "task_id", "transport_status", "execution_status", "finished_at"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "task_id": {"type": "string"},
+    "transport_status": {"enum": ["COMPLETED", "FAILED", "ORPHANED"]},
+    "execution_status": {"enum": ["RETURNED", "SCRIPT_EXCEPTION", "RELAY_EXCEPTION", "CHECKSUM_MISMATCH", "EXECUTION_OUTCOME_UNKNOWN"]},
+    "finished_at": {"type": "string"}
+  },
+  "additionalProperties": true
+}
+

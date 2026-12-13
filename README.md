@@ -2,7 +2,7 @@
 
 **让 Agent 通过 SSH 操作 Ansys HFSS，从盘点工程到交付可核验的 S 参数。** 默认使用 AEDT 原生批处理和 ScriptEnv，不需要常驻控制服务。
 
-简体中文 · [English](README.en.md)　|　[快速开始](#快速开始) · [批处理](hfss/references/batch.md) · [交互会话](hfss/references/grpc.md) · [MIT](LICENSE)
+简体中文 · [English](README.en.md)　|　[快速开始](#快速开始) · [批处理](hfss/references/batch.md) · [交互会话](hfss/references/grpc.md) · [核心 MIT · 可选组件 PolyForm 非商业许可](hfss/LICENSING.md)
 
 ![三端口 Tee 示意图与实际仿真曲线：8 至 10 GHz 扫频 41 点，9 GHz 时 S21 为 −8.33 dB。](docs/images/tee-sweep.svg)
 
@@ -27,12 +27,21 @@
 | 盘点、限定求解、导出或官方接口交互 | 默认仓库或轻量包即可，**不依赖 Controller**。2021 R1 请先读[安装指纹与工程保护](hfss/references/legacy-2021.md)，不要照搬下方无指纹示例。 |
 | Linux 2021 R1 需要连续操作同一 GUI，且官方接口无法持续投递 | 使用[可选兼容包](hfss/references/controller-2021.md)。启动专用 GUI，不接管任意窗口。完整复制 `hfss/`，包含可选运行时。 |
 
-运行 `python3 -B tools/build_skill.py --output /path/to/core.zip` 可构建轻量包。GitHub 源码包含接入客户端、版本锁和打包工具，**不含另行授权的 Controller 源码**。获准使用者可从匹配的 Controller 源码构建内部兼容包，步骤见[离线打包、预检和十次独立请求](hfss/references/controller-2021.md)。Controller 保留自己的许可证，不适用本仓库的 MIT 许可；没有自动下载或自动降级。
+GitHub 源码已包含 [HFSS Controller 与 IronPython Relay](hfss/optional/hfss-controller/)，无需另一个仓库、pip 安装或联网下载。**核心和接入脚本保持 MIT；仅 `hfss/optional/hfss-controller/` 适用 [PolyForm Noncommercial 1.0.0](hfss/optional/hfss-controller/LICENSE)**，随附 [NOTICE](hfss/optional/hfss-controller/NOTICE)。使用或再分发前请核对[许可范围](hfss/LICENSING.md)。组件不会自动启用，也不提供 AEDT 许可。
+
+从仓库根目录用 Python 3.10+ 离线构建，输出文件必须不存在：
+
+```bash
+python3 -B tools/build_skill.py --output hfss-core.zip
+python3 -B tools/build_skill.py --with-controller --output hfss-with-controller.zip
+```
+
+只需要 MIT 核心时解压第一份即可。交互场景可直接复制仓库中的完整 `hfss/` 或使用第二份，按[预检及十次独立请求](hfss/references/controller-2021.md)操作。
 
 ## 快速开始
 
 1. 将整个 [hfss/](hfss) 放入支持 `SKILL.md` 的客户端的技能目录，例如 `.agents/skills/`。指定 SSH 别名、安装配置和目标工程。
-2. Linux 服务器需要已授权的 AEDT。按[环境说明](hfss/references/profiles.md)准备私有配置，把完整的 [scripts/](hfss/scripts) 目录放到服务器。批处理用 CPython 3.10+。
+2. Linux 服务器需要已授权的 AEDT。按[环境说明](hfss/references/profiles.md)准备私有配置，把完整的 [scripts/](hfss/scripts) 目录放到服务器。一般流程推荐 CPython 3.10+；已验证的 2021 R1 特定路径见上方指南。
 3. 先盘点，不求解。下面在服务器的仓库根目录运行。把两个路径换成自己的配置和已保存、未打开的独立工程。
 
 ```bash
@@ -54,10 +63,10 @@ python3 hfss/scripts/batch.py inspect --project "$project" --run-dir "$lab/list"
 | SSH 中断后查结果 | `status` 读记录，`collect` 复核已验证的导出；先检查再决定是否重试 |
 | 将网络交给电路端 | [Touchstone 验收](hfss/references/results.md) · [配套 ADS Agent Interface](https://github.com/ydh2003/ads-agent-interface) |
 
-**v0.2.0-alpha.1** · 上例使用支持手动 HPC 的 Direct 设置，不是任意工程的默认值。2024 R1 已验证盘点与失败识别，许可连接曾阻止新解。仅校验带端口标签、单一正实参考阻抗的 Touchstone 1.x S 参数。没有 AEDT 也可以运行 `python -B -m unittest discover -s tests`。
+**v0.2.0-alpha.1** · 上例使用支持手动 HPC 的 Direct 设置，不是任意工程的默认值。2024 R1 已验证盘点与失败识别，许可连接曾阻止新解。仅校验带端口标签、单一正实参考阻抗的 Touchstone 1.x S 参数。完整离线测试 `python -B -m unittest discover -s tests` 无需 AEDT，但会在模拟桌面上执行非商业许可组件。
 
 ## 后续本地验证
 
 Linux AEDT 2026 R1 已在厂商 Tee 示例上完成单核自动 HPC 定向求解、指定 variation 的三端口导出和关联校验。详见[批处理选项](hfss/references/batch.md)。独立 Python 3.13 + PyAEDT 使用本地 UDS 重连同一进程、修改副本并保存重开，见[交互路线](hfss/references/grpc.md)。同一安装上还验证了 PyAEDT-MCP 的 stdio 连接、项目和设计枚举、配置导出与保留进程断开。不是 2024 R1 或 MCP 全功能验收。
 
-**2021 R1 范围**：原生批处理和配合 Controller 的专用 GUI 曾在厂商样例实测。新打包入口仅做离线协议回归，不代表任意旧工程或任意已有 GUI 已验收。
+**2021 R1 范围**：专用会话仅面向已核对的 Linux 安装和独立工程副本。不能据此推断可接管手动打开的 GUI，或任意历史工程均可求解。

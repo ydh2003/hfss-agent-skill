@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/hfss-controller/context.schema.json",
+  "type": "object",
+  "required": ["schema_version", "collected_at", "hfss_context_stale", "runtime", "desktop", "relay", "capabilities", "errors"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "collected_at": {"type": ["string", "null"]},
+    "hfss_context_stale": {"type": "boolean"},
+    "runtime": {"type": "object"},
+    "desktop": {"type": "object"},
+    "relay": {"type": "object"},
+    "capabilities": {"type": "object"},
+    "errors": {"type": "object"}
+  },
+  "additionalProperties": true
+}
+

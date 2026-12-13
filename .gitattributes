@@ -2,3 +2,5 @@
 /hfss/scripts/controller_2021.py text eol=lf
 /hfss/scripts/controller_2021.lock.json text eol=lf
 /hfss/scripts/legacy_task.py text eol=lf
+/hfss/optional/hfss-controller/** text eol=lf
+/hfss/LICENSE text eol=lf

@@ -4,7 +4,7 @@
 
 ### 中文使用顺序
 
-1. **默认无需此组件。** 只有 `hfss/` 和接入脚本时不能持续控制 2021 GUI。获准用户使用内部兼容包，或按下方命令从获准的 Controller 源码离线构建。将整个 `hfss/` 目录复制到 Linux 私有目录，勿覆盖旧安装。受限组件的许可证在 `hfss/optional/hfss-controller/LICENSE`。
+1. **默认无需此组件。** GitHub 源码的 `hfss/` 已包含可选组件；轻量包不含组件。复制整个 `hfss/` 到 Linux 的空私有目录。使用前核对[许可范围](../LICENSING.md)：核心 MIT，Controller 和 IronPython Relay 适用 PolyForm Noncommercial 1.0.0。
 2. 使用独立的 HOME、X11 显示与窗口管理器，核对 2021 安装指纹和许可。为整个专用作业树设置时限，包括脱离原终端的 GUI 进程。按下方示例将厂商 Tee 放入空目录并核查依赖后再创建 `.reviewed-copy`，不要用真实工程直接试跑。安装、工程路径及变量名和值限 ASCII。
 3. `check → doctor → launch`，同一 `run` 目录逐次 `step`。第 03 次错误旧值应被拒绝；第 07 次保存后独立核对原件不变及副本摘要，才可重开、读回、关闭。每个操作键只用一次。
 4. 断连后有 `pending.json` 时只用 `collect` 取回结果；没有任务 ID、进程已失联或出现模态对话框时先查日志，不能重发。`stop` 只暂停投递，`close` 只关工程。最后用本机受控的作业管理工具结束专用进程树，不能按名称清理其他窗口。
@@ -13,21 +13,19 @@
 
 | Download | Batch / official sessions | Dedicated 2021 GUI |
 |---|---|---|
-| Repository or core ZIP | Included; no Controller dependency | Adapter and lock only. `check` fails closed without the licensed runtime. |
-| Authorized internal ZIP | Same core | Includes pinned Controller **0.1.0a3**, protocol **1**, Relay and schemas under `hfss/optional/hfss-controller/`. Still opt-in. |
+| Core ZIP | Included; no Controller dependency | Adapter and lock only. `check` fails closed without the optional runtime. |
+| Full repository or `--with-controller` ZIP | Same core | Includes pinned Controller **0.1.0a3**, protocol **1**, Relay and schemas under `hfss/optional/hfss-controller/`. Still opt-in. |
 
-Use an approved internal package from the rights holder or build from an authorized LF source checkout. The Skill is MIT; Controller is **not** MIT. Its own `optional/hfss-controller/LICENSE` governs it. Do not publish a combined ZIP or copy the runtime to the public tree without permission. No package index, auto-download, pip installation, daemon or additional port. The builder reads only files named in the lock, including the original license. The locked runtime corresponds to `891915aec1cad6b3d4a6dcf125ba3b8fc848ae34`; a matching version string alone is not sufficient.
+The core is MIT. Only `optional/hfss-controller/` (Controller, IronPython Relay and support files) is distributed under **PolyForm Noncommercial 1.0.0**. Read its LICENSE and preserve its NOTICE. See [license boundaries](../LICENSING.md). The runtime is included in the source tree; no second checkout, pip installation, automatic download, daemon or network port is needed. The lock pins the files individually, including license and notice. Runtime source revision: `891915aec1cad6b3d4a6dcf125ba3b8fc848ae34`. A matching version string alone is insufficient.
 
 From the Skill repository root on a trusted build machine (Python 3.10+):
 
 ```bash
 python3 -B tools/build_skill.py --output /path/to/new-core.zip
-# Only for authorized internal use. Use a new path outside the public repository.
-python3 -B tools/build_skill.py --controller-source /path/to/hfss-controller \
-    --authorized-internal-use --output /path/to/private/new-internal.zip
+python3 -B tools/build_skill.py --with-controller --output /path/to/new-full.zip
 ```
 
-Verify the ZIP SHA-256 against a separately trusted record. Extract to an **empty**, private directory, not over another version. Install the resulting `hfss/` folder as a unit. For GUI calls transfer that whole folder unchanged to the server, not just `scripts/`. Do not mix builds. The client rejects a missing/modified module, Relay or schema, extra source files and bytecode caches. Run with `-I -S -B` as below. `distribution.json` lists included file digests. To roll back, end your dedicated session first, then select a separate core-only directory. Do not replace files under live sessions.
+Verify the ZIP SHA-256 against a separately trusted record. Extract to an **empty**, private directory, not over another version. Install the resulting `hfss/` folder as a unit. For GUI calls transfer that whole folder unchanged to the server, not just `scripts/`. Do not mix builds. The client rejects a missing/modified module, Relay or schema, extra source files and bytecode caches. Run with `-I -S -B` as below. Both generated ZIPs include `distribution.json` with file digests; a direct repository copy uses the component lock instead. To roll back, end your dedicated session first, then select a separate core-only directory. Do not replace files under live sessions.
 
 ## Preflight and launch
 
@@ -48,6 +46,7 @@ lab=$(mktemp -d); lab=$(cd "$lab" && pwd -P)
 src=/absolute/path/to/reviewed/vendor/Tee.aedt
 mkdir -m 700 "$lab/copy"
 cp "$src" "$lab/copy/Tee.aedt"
+chmod 600 "$lab/copy/Tee.aedt"
 cp "${src%.aedt}.PDF" "$lab/copy/Tee.PDF"  # vendor companion; avoid modal prompts
 cmp "$src" "$lab/copy/Tee.aedt"
 ```
@@ -98,6 +97,6 @@ Confirm the hashes still match. Each `step-KEY/` keeps the request, submission a
 
 **Recovery and shutdown.** A wait limit (`--timeout`, 160 s by default) never cancels work. If `pending.json` exists, `ctl collect --run-dir "$run"` only retrieves the previous result; it never submits. Do not reuse a key, replace a failed request with another key or clear the pending record by hand. For a missing task ID, orphan, dead PID, unexpected script failure, lease or modal prompt, stop and inspect `sessions/<id>/{session.json,status/,tasks/,logs/}` and the private copy. A released lease is different from an expired one. Controller `stop` only pauses delivery. After verifying the project is closed, end the **dedicated** desktop and display via the approved job supervisor; confirm all owned processes and licenses have been released. Never kill by process name.
 
-To test source packaging offline, run `python3 -B -m unittest discover -s tests` at the repository root. Set `HFSS_TEST_CONTROLLER` to the authorized source directory to include the ZIP-to-Relay rehearsal; otherwise that test is skipped. It uses the actual pinned transport and task functions with a simulated desktop. No display, license or remote server is used.
+For offline validation, run `python3 -B -m unittest discover -s tests` at the repository root (Python 3.10+). The suite builds both editions and runs the pinned transport and Relay task functions with a simulated desktop. It exercises the noncommercial component, but needs no AEDT license, display or remote server.
 
-The previous live evidence was for the named vendor fixture and the pinned runtime, not arbitrary historical designs, Linux distributions or this new packaging workflow. Offline protocol tests and `check` are not live certification.
+Offline tests and `check` do not certify a live installation. Qualify the dedicated GUI and the native solver separately; this example is not a signoff for arbitrary historical designs.

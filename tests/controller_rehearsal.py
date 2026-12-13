@@ -1,4 +1,4 @@
-"""Offline rehearsal against the authorized ZIP, not a desktop or license test."""
+"""Offline rehearsal against the combined ZIP, not a desktop or license test."""
 import io
 import json
 import os
@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-# Invoked only by the opt-in package test in a fresh interpreter and private cwd.
+# Invoked only by the combined package test in a fresh interpreter and private cwd.
 root = Path(sys.argv.pop(1)).resolve()
 sys.path.insert(0, str(root / 'hfss/scripts'))
 import controller_2021 as gui

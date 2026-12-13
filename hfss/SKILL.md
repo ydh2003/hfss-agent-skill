@@ -5,7 +5,7 @@ description: Inspect Ansys HFSS/AEDT projects, run a named setup on Linux, edit 
 
 # HFSS
 
-Resolve the user's SSH alias and [installation profile](references/profiles.md). Copy the **entire scripts directory** for native tasks. The optional GUI route instead needs the **whole authorized hfss/ bundle** on the host. Do not guess a running GUI from its name. Keep real configuration outside the checkout.
+Resolve the user's SSH alias and [installation profile](references/profiles.md). Copy the **entire scripts directory** for native tasks. The optional GUI route instead needs the **full hfss/ folder** on the host. The core is MIT. Only `optional/hfss-controller/`, including the IronPython Relay, is under PolyForm Noncommercial 1.0.0. Check [license scope](LICENSING.md) and permission before using it. Do not guess a running GUI from its name. Keep real configuration outside the checkout.
 
 1. Prefer [isolated batch](references/batch.md) for inventory, solving and extraction. Inventory before changing anything. Identify the exact design, solution type, setup, sweep and variation; validate external dependencies before copying. Use a new run directory each time. For fresh exports prefer `--from-solve`; for compatible automatic solver selection check `--auto-hpc`.
 2. Only for live edits or repeated interaction, use [ScriptEnv/gRPC or local PyAEDT UDS](references/grpc.md). Check PID, start ticks, installation, canonical project path and design. Work on a copy unless explicitly editing live. A normal script return is not a solve receipt.

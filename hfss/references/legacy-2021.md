@@ -19,7 +19,7 @@ Replace `Example.aedt` by the actual staged basename. The conservative solve req
 
 ## Optional repeated GUI calls
 
-The repository alone includes **only the client and payload**, not the separately licensed Controller. Use the [optional component guide](controller-2021.md) for authorized offline packaging, `check`, `doctor`, guarded `launch`, individual `step` calls and `collect`. The native route above never imports the component. The protocol details below are for review, not an instruction to manually re-submit a pending operation.
+The full repository includes the separately licensed Controller and IronPython Relay; the MIT core ZIP omits them. Use the [optional component guide](controller-2021.md) for offline packaging, `check`, `doctor`, guarded `launch`, individual `step` calls and `collect`. The native route above never imports the component. The protocol details below are for review, not an instruction to manually re-submit a pending operation.
 
 Use only an isolated, controller-owned session when native repeated delivery is unavailable. `legacy_task.py` is plain in-process code, not a launcher. Stage a privately owned copy in a new directory, audit libraries, result links and permissions, then create `.reviewed-copy` there to attest review. Use its real absolute path, never a shared directory. The marker is not a security boundary. Stage any referenced documentation if a modal prompt would block playback. Use a dedicated X11 display with a window manager. Verify Controller readiness, start ticks and Relay ID **on every submission**. The tested Controller runs IronPython in isolated namespaces. For each task submit the source followed by `result = run_legacy(oDesktop, request)` with a literal request, for example:
 

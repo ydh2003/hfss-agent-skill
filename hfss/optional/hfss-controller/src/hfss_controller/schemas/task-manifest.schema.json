@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/hfss-controller/task-manifest.schema.json",
+  "type": "object",
+  "required": ["schema_version", "session_id", "task_id", "kind", "submitted_at", "request_file", "request_sha256", "client"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "session_id": {"type": "string"},
+    "task_id": {"type": "string"},
+    "kind": {"enum": ["script", "context", "inspect"]},
+    "mode": {"enum": ["isolated", "persistent"]},
+    "idempotency_key": {"type": ["string", "null"]},
+    "submitted_at": {"type": "string"},
+    "request_file": {"enum": ["request.py", "request.json"]},
+    "request_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "client": {"type": "object"}
+  },
+  "additionalProperties": true
+}
+

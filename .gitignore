@@ -222,10 +222,10 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Separately licensed runtime and private GUI run files must stay out of Git.
-/hfss/optional/
+# Only the reviewed compatibility component is distributed. No local state.
+/hfss/optional/*
+!/hfss/optional/hfss-controller/
 /hfss/distribution.json
-/hfss/LICENSE
 controller.local.*
 .reviewed-copy
 *.aedt

@@ -3,9 +3,11 @@
   "version": "0.1.0a3",
   "protocol": 1,
   "revision": "891915aec1cad6b3d4a6dcf125ba3b8fc848ae34",
-  "license": "Proprietary",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "files": {
-    "LICENSE": "c49fef11ee6771282bdd5b49f2231fcd2bce467abea52971b5bd2cce28d3d385",
+    "LICENSE": "ffcca38841adb694b6f380647e15f17c446a4d1656fed51a1e2041d064c94cc8",
+    "NOTICE": "e13a35b2b6d89f2890094bdac28207140a2b8eb76693a71de7dbfd7d3b3c34d6",
+    "README.md": "3704a81ea8dc9f89e581be4f139973564dd2c098143cc6bc8d87e0e5abf0b6f0",
     "src/hfss_controller/__init__.py": "a9abc76f7097750503f45da5aa8078b4d5a2fe5273a035fe7eaec1b3b97d4336",
     "src/hfss_controller/cli.py": "87c116c21130924615637b255c73922fb24bddf8d313507fd48e8fcd9e4ae9b4",
     "src/hfss_controller/config.py": "832109fdd4e3e6b96e88a2ccf85010ec1644be210b976e389510d46f2cf07cc9",

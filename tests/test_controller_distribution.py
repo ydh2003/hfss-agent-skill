@@ -1,8 +1,9 @@
-"""Core-only tests are unconditional; opt in to real component packaging with HFSS_TEST_CONTROLLER."""
+"""Exercise both offline distributions, including the pinned Relay on a fake desktop."""
 import ast
 import hashlib
 import json
-import os
+import shutil
+from unittest.mock import patch
 from pathlib import Path
 import subprocess
 import sys
@@ -23,8 +24,8 @@ class Distribution(unittest.TestCase):
         self.home = Path(temp.name).resolve()
         self.out = self.home / 'skill.zip'
 
-    def unpack(self, controller=None):
-        meta = build_skill.build(self.out, controller, controller is not None)
+    def unpack(self, with_controller=False):
+        meta = build_skill.build(self.out, with_controller)
         with zipfile.ZipFile(self.out) as z:
             self.assertEqual(z.testzip(), None)
             self.assertEqual(len(z.namelist()), meta['entries'])
@@ -60,13 +61,28 @@ class Distribution(unittest.TestCase):
         self.assertIn('optional Controller missing', probe.stderr)
         ast.parse((self.home / 'hfss/scripts/controller_2021.py').read_text(), feature_version=(3, 6))
 
-    def test_authorization_and_source_gates(self):
-        for source, opt_in in [(ROOT, False), (None, True), (self.home, True)]:
-            with self.assertRaises(ValueError):
-                build_skill.build(self.out, source, opt_in)
+    def test_component_and_license_gates(self):
+        source = self.home / 'component'
+        with patch.object(build_skill, 'COMPONENT', source):
+            with self.assertRaisesRegex(ValueError, 'missing'):
+                build_skill.build(self.out, with_controller=True)
+            shutil.copytree(gui.COMPONENT, source)
+            for name in ('NOTICE', 'LICENSE', gui.RELAY):
+                with self.subTest(name=name):
+                    (source / name).write_bytes(b'changed')
+                    with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+                        build_skill.build(self.out, with_controller=True)
+                    self.assertFalse(self.out.exists())
+                    shutil.copyfile(gui.COMPONENT / name, source / name)
+            (source / 'private.json').touch()
+            with self.assertRaisesRegex(ValueError, 'unexpected file'):
+                build_skill.build(self.out, with_controller=True)
             self.assertFalse(self.out.exists())
-        with self.assertRaisesRegex(ValueError, 'outside'):
-            build_skill.build(ROOT / 'unsafe.zip', self.home, True)
+            # Even a missing or damaged component does not prevent a core-only build.
+            core = self.unpack()
+            self.assertEqual(core['core_license'], 'MIT')
+            self.assertIsNone(core['controller_license'])
+            self.assertIsNone(core['controller_notice'])
 
     def test_result_binds_request_and_readback(self):
         req = dict(action='read', pid=42, install='install', project='copy', design='design',
@@ -85,11 +101,22 @@ class Distribution(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gui.checked_result(dict(result, payloads={'script_result.json':dict(out, **{k:'wrong'})}), pending)
 
-    @unittest.skipUnless(os.environ.get('HFSS_TEST_CONTROLLER'), 'requires an authorized Controller checkout')
-    def test_authorized_clean_bundle_and_protocol(self):
-        source = Path(os.environ['HFSS_TEST_CONTROLLER']).resolve()
-        meta = self.unpack(source)
-        self.assertEqual(meta['edition'], 'authorized-internal')
+    def test_clean_bundle_and_protocol(self):
+        source = gui.COMPONENT
+        meta = self.unpack(with_controller=True)
+        self.assertEqual(meta['edition'], 'with-controller')
+        self.assertEqual(meta['controller_license_id'], 'PolyForm-Noncommercial-1.0.0')
+        self.assertEqual(meta['sha256'][meta['controller_license']],
+                         'ffcca38841adb694b6f380647e15f17c446a4d1656fed51a1e2041d064c94cc8')
+        self.assertIn('Required Notice: Copyright (c) 2026 ydh2003',
+                      (self.home / 'hfss' / meta['controller_notice']).read_text())
+        self.assertEqual(meta['core_license'], 'MIT')
+        self.assertEqual((self.home / 'hfss/LICENSE').read_text(), (ROOT / 'LICENSE').read_text())
+        self.assertEqual({k[len('optional/hfss-controller/'):]: v for k, v in meta['sha256'].items()
+                          if k.startswith('optional/')}, gui.LOCK['files'])
+        second = self.home / 'again.zip'
+        build_skill.build(second, with_controller=True)
+        self.assertEqual(second.read_bytes(), self.out.read_bytes())
         self.assertEqual(meta['controller_revision'], gui.LOCK['revision'])
         self.assertEqual((self.home / 'hfss' / meta['controller_license']).read_bytes(), (source / 'LICENSE').read_bytes())
         probe = self.run_cli('controller_2021.py', 'check')

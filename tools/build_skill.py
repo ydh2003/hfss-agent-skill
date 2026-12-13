@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'hfss/scripts'))
-from controller_2021 import LOCK, component_files
+from controller_2021 import COMPONENT, LOCK, component_files
 
 # Deliberately not a directory walk: private profiles, sessions and an installed
 # optional runtime must never be pulled into the core archive by accident.
@@ -20,23 +20,24 @@ scripts/inventory.py scripts/legacy_task.py scripts/session.py scripts/touchston
 scripts/controller_2021.py scripts/controller_2021.lock.json'''.split()
 
 
-def build(output, controller=None, internal=False):
-    if internal != (controller is not None):
-        raise ValueError('provide both --controller-source and --authorized-internal-use, or neither')
-    if internal and ROOT in output.resolve().parents:
-        raise ValueError('keep the restricted bundle outside this repository')
+def build(output, with_controller=False):
     files = {}
-    for name in ['LICENSE'] + ['hfss/' + n for n in CORE]:
-        path = ROOT / name
+    for name in ['LICENSE', 'LICENSING.md'] + CORE:
+        path = ROOT / 'hfss' / name
         if path.resolve(strict=True) != path:
             raise ValueError('linked package input: ' + name)
-        files['hfss/LICENSE' if name == 'LICENSE' else name] = path.read_bytes().replace(b'\r\n', b'\n')
-    if internal:
-        for name, body in component_files(controller, installed=False).items():
+        files['hfss/' + name] = path.read_bytes().replace(b'\r\n', b'\n')
+    if files['hfss/LICENSE'] != (ROOT / 'LICENSE').read_bytes().replace(b'\r\n', b'\n'):
+        raise ValueError('Skill MIT license differs from repository license')
+    if with_controller:
+        for name, body in component_files(COMPONENT).items():
             files['hfss/optional/hfss-controller/' + name] = body
-    meta = dict(edition='authorized-internal' if internal else 'core',
-                controller_revision=LOCK['revision'] if internal else None,
-                controller_license='optional/hfss-controller/LICENSE' if internal else None,
+    meta = dict(edition='with-controller' if with_controller else 'core',
+                core_license='MIT',
+                controller_revision=LOCK['revision'] if with_controller else None,
+                controller_license='optional/hfss-controller/LICENSE' if with_controller else None,
+                controller_license_id=LOCK['license'] if with_controller else None,
+                controller_notice='optional/hfss-controller/NOTICE' if with_controller else None,
                 sha256={n[5:]: hashlib.sha256(b).hexdigest() for n, b in files.items()})
     files['hfss/distribution.json'] = (json.dumps(meta, indent=2, sort_keys=True) + '\n').encode('utf-8')
     buffer = io.BytesIO()
@@ -55,11 +56,10 @@ def build(output, controller=None, internal=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path, help='new ZIP; never overwritten')
-    parser.add_argument('--controller-source', type=Path, help='authorized, matching Controller checkout (LF)')
-    parser.add_argument('--authorized-internal-use', action='store_true',
-                        help='confirm permission for local internal packaging; not a redistribution grant')
+    parser.add_argument('--with-controller', action='store_true',
+                        help='include the pinned PolyForm Noncommercial Controller and Relay')
     args = parser.parse_args()
     try:
-        print(json.dumps(build(args.output, args.controller_source, args.authorized_internal_use)))
+        print(json.dumps(build(args.output, args.with_controller)))
     except (OSError, ValueError) as exc:
         parser.error(str(exc))

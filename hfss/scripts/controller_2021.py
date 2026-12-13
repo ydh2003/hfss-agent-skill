@@ -24,10 +24,10 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def component_files(root, installed=True):
+def component_files(root):
     """Read the pinned inventory only. Never import a build input or global package."""
     require(root.is_dir() and not root.is_symlink(),
-            'optional Controller missing; use the authorized bundle, not pip or a GUI fallback')
+            'optional Controller missing; use the full repository or --with-controller ZIP')
     files = {}
     for name, expected in LOCK['files'].items():
         path = root / name
@@ -36,11 +36,10 @@ def component_files(root, installed=True):
         body = path.read_bytes()
         require(hashlib.sha256(body).hexdigest() == expected, 'component digest mismatch: ' + name)
         files[name] = body
-    if installed:
-        require(root.resolve() == root, 'linked installation path')
-        for p in (root / 'src').rglob('*'):
-            require(not p.is_symlink() and (p.is_dir() or p.relative_to(root).as_posix() in files),
-                    'unexpected file in Controller runtime: ' + str(p))
+    require(root.resolve() == root, 'linked installation path')
+    for p in root.rglob('*'):
+        require(not p.is_symlink() and (p.is_dir() or p.relative_to(root).as_posix() in files),
+                'unexpected file in Controller runtime: ' + str(p))
     return files
 
 
@@ -56,6 +55,7 @@ def load_controller():
             and package.__version__ == LOCK['version'] and package.PROTOCOL_VERSION == LOCK['protocol'],
             'unexpected Controller, Relay or protocol')
     return dict(controller=package.__version__, protocol=package.PROTOCOL_VERSION,
+                license=LOCK['license'],
                 source_revision=LOCK['revision'], relay_sha256=LOCK['files'][RELAY],
                 component_verified=True, desktop_started=False)
 

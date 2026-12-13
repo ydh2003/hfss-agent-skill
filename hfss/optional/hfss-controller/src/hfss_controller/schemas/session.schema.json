@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/hfss-controller/session.schema.json",
+  "type": "object",
+  "required": ["schema_version", "session_id", "created_at", "session_dir", "relay_version", "protocol_version", "state"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "session_id": {"type": "string"},
+    "created_at": {"type": "string"},
+    "session_dir": {"type": "string"},
+    "launcher_pid": {"type": ["integer", "null"]},
+    "aedt_pid": {"type": ["integer", "null"]},
+    "aedt_start_ticks": {"type": ["integer", "null"]},
+    "relay_instance_id": {"type": ["string", "null"]},
+    "interactive_lease": {"type": ["object", "null"]},
+    "relay_version": {"type": "string"},
+    "protocol_version": {"const": 1},
+    "state": {"type": "string"}
+  },
+  "additionalProperties": true
+}
