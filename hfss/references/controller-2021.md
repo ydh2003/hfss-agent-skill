@@ -6,7 +6,7 @@
 
 1. **默认无需此组件。** GitHub 源码的 `hfss/` 已包含可选组件；轻量包不含组件。复制整个 `hfss/` 到 Linux 的空私有目录。使用前核对[许可范围](../LICENSING.md)：核心 MIT，Controller 和 IronPython Relay 适用 PolyForm Noncommercial 1.0.0。
 2. 使用独立的 HOME、X11 显示与窗口管理器，核对 2021 安装指纹和许可。为整个专用作业树设置时限，包括脱离原终端的 GUI 进程。按下方示例将厂商 Tee 放入空目录并核查依赖后再创建 `.reviewed-copy`，不要用真实工程直接试跑。安装、工程路径及变量名和值限 ASCII。
-3. `check → doctor → launch`，同一 `run` 目录逐次 `step`。第 03 次错误旧值应被拒绝；第 07 次保存后独立核对原件不变及副本摘要，才可重开、读回、关闭。每个操作键只用一次。
+3. `check → doctor → launch`。新 HOME 首次启动时需能查看专用桌面；在实测环境中须确认窗口快捷键提示和工程目录选项。只确认已核实的提示和私有目录，不能盲点或重复启动。收到 `binding.json` 后，使用同一 `run` 目录逐次 `step`。第 03 次错误旧值应被拒绝；第 07 次保存后独立核对原件不变及副本摘要，才可重开、读回、关闭。每个操作键只用一次。
 4. 断连后有 `pending.json` 时只用 `collect` 取回结果；没有任务 ID、进程已失联或出现模态对话框时先查日志，不能重发。`stop` 只暂停投递，`close` 只关工程。最后用本机受控的作业管理工具结束专用进程树，不能按名称清理其他窗口。
 
 ## Choose the distribution
@@ -63,6 +63,8 @@ ctl launch --run-dir "$run" "${opts[@]}"
 ```
 
 `doctor` may run the vendor version probes. Inspect `doctor.json` and confirm the selected site environment before launch. The GUI uses the existing Controller's `-RunScript` startup and single-threaded Relay. It can take up to 460 s to become ready. **Never launch again on a timeout** without reconciling the first attempt. Record the session ID, PID, Linux start ticks and Relay instance in `binding.json`. Keep this run exclusive; no concurrent manual edits or other clients. Retain the run path across SSH sessions.
+
+**First launch may need an operator.** With a new private HOME, the tested build showed a window-manager hotkey warning and a Directory Options dialog *before* the Relay could report ready. Arrange authorized access to that dedicated display before launch. Review the dialogs there, verify that the project directory is private and confirm only understood settings. Do not dismiss arbitrary prompts, automate blind clicks, copy an unrelated user profile or launch a second desktop. Wait for a successful launch and inspect the binding before submitting any task.
 
 ## Reproduce the ten separate calls
 
