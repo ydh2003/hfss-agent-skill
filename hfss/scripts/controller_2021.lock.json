@@ -16,7 +16,7 @@
     "src/hfss_controller/errors.py": "c702118fab6b2c6d3bbf29e7fefdaec0bc446360ee9908e6be875e4fbb98c2a5",
     "src/hfss_controller/launcher.py": "6e7d4095cb7b5ac77bf7bb5f783ad783c89979b79e0b78c82097ef165efc5088",
     "src/hfss_controller/lifecycle.py": "6aae47fe1fcc6d73fe4ea37974464e947d6cd272cc243a2c53f7938bf7052ae3",
-    "src/hfss_controller/manual.py": "12a9a355c8efa65e78b45bf79d108894cff6197f6cff28b41c4c1a566af9b432",
+    "src/hfss_controller/manual.py": "78bfb5b9ce5499ea8ff2c6170c9943401a40f4c916a813d4dee7549634a03912",
     "src/hfss_controller/process_info.py": "93fe9f44b2f4f4e70a1b52eab8a9064aa603439539880cff85413b43bd2eea49",
     "src/hfss_controller/resources/__init__.py": "133c0d842511e86efac5c89ae302f4de448d93ce1f8d8b879995abd57ddac881",
     "src/hfss_controller/resources/attach_2021.py": "425a37ce87d0b9e9ae48b69129bb3a26dbd89da124f5dca67f6fed8db4d6b978",
