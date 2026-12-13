@@ -22,12 +22,14 @@ In a separate test, AEDT 2024 R1 exited with code `0` on an unsolved export. The
 
 ## Experimental manual handoff
 
-For an existing Linux 2021 R1 window, the operator runs a generated `AttachHFSS.py` once. Use the same `step` client, then `detach` without closing the desktop. See the [manual handoff guide](hfss/references/controller-2021.md). Offline rehearsal only; live results below refer to the earlier dedicated-launch build.
+**Tested on a copy of the Tee example in Linux HFSS 2021 R1.** The agent prepares a script for a specific process. In that window, choose **Tools → Run Script → `AttachHFSS.py`** once. The agent can read unsaved values, use the same guarded `step` client and `detach` without saving or closing the project. Each new handoff needs a fresh script. There is no automatic takeover.
+
+**Prefer `detach` for manual edits.** Controller `stop` pauses delivery, not the running GUI script. Native `PauseScript` followed by **Tools → Resume Script** also allowed an edit within the same session. See [instructions](hfss/references/controller-2021.md) and [live results and limits](docs/controller-2021-validation.md).
 
 ## Choose a distribution
 
 - **MIT core ZIP:** native batch and supported official session APIs need no Controller. For Linux **2021 R1** follow the [pinned workflow](hfss/references/legacy-2021.md) instead of the unpinned quick start below. Build with `python3 -B tools/build_skill.py --output /path/to/core.zip`.
-- **Full repository / combined ZIP:** the [Controller and IronPython Relay](hfss/optional/hfss-controller/) are included for repeated calls to one dedicated Linux 2021 R1 GUI where native delivery is unavailable. Only `hfss/optional/hfss-controller/` is under [PolyForm Noncommercial 1.0.0](hfss/optional/hfss-controller/LICENSE), **not MIT**. Preserve the [NOTICE](hfss/optional/hfss-controller/NOTICE). Review [license boundaries](hfss/LICENSING.md) before use or redistribution.
+- **Full repository / combined ZIP:** the [Controller and IronPython Relay](hfss/optional/hfss-controller/) are included for repeated calls to one Linux 2021 R1 GUI where native delivery is unavailable. Launch a dedicated desktop or explicitly hand over an existing window with one reviewed copy open. Only `hfss/optional/hfss-controller/` is under [PolyForm Noncommercial 1.0.0](hfss/optional/hfss-controller/LICENSE), **not MIT**. Preserve the [NOTICE](hfss/optional/hfss-controller/NOTICE). Review [license boundaries](hfss/LICENSING.md) before use or redistribution.
 
 Copy all of `hfss/` or build with `python3 -B tools/build_skill.py --with-controller --output /path/to/full.zip` (Python 3.10+, new output path). [Preflight and reproduce ten calls](hfss/references/controller-2021.md). No other checkout, pip install, automatic activation, version switching or arbitrary GUI attachment. Neither package supplies AEDT or its license.
 
@@ -55,4 +57,4 @@ Read `inventory.designs`, then repeat with `--design TeeModel` and a new directo
 
 **v0.2.0-alpha.1** · The example used Direct solver settings compatible with manual HPC. The 2024 R1 test covered inventory and error detection; licensing blocked a fresh solve there. Verification covers labeled Touchstone 1.x S data with one positive real reference impedance. The offline suite `python -B -m unittest discover -s tests` exercises the noncommercial component on a simulated desktop; no AEDT is needed.
 
-**2021 R1:** The combined ZIP and a clean repository copy each ran ten requests on a dedicated GUI, including stale-write rejection and save/reopen/readback. A new HOME may need first-start prompts acknowledged. A separate single-core solve with the core ZIP produced a 41-point, three-port network. See [validation and limits](docs/controller-2021-validation.md) and the [later-build session guide](hfss/references/grpc.md).
+**Earlier 2021 R1 launch and solve tests:** The combined ZIP and a clean repository copy each ran ten requests on a dedicated GUI, including stale-write rejection and save/reopen/readback. A new HOME may need first-start prompts acknowledged. A separate single-core solve with the core ZIP produced a 41-point, three-port network. See [validation and limits](docs/controller-2021-validation.md) and the [later-build session guide](hfss/references/grpc.md).

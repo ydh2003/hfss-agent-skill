@@ -1,8 +1,11 @@
 # Optional Controller · Linux AEDT 2021 R1
 
-**有原生接口就用原生接口。** 批处理无需安装本组件。只有需要对同一个专用 GUI 连续投递任务、且目标安装缺少已验证的官方连接时，才选兼容包。它不会静默接管窗口。已有 GUI 可试用下方手动接入模式（仅离线验证）。`check` 只查组件，`doctor` 只做环境预检，只有 `launch` 启动 GUI。执行示例须先获准使用专用显示、软件许可和独立工程副本。`close` 只关闭副本，不退出 GUI。
+**有原生接口就用原生接口。** 批处理无需安装本组件。需要向同一 GUI 连续投递任务且目标安装缺少已验证的官方连接时，可选择下列一种模式。两者共用客户端、工程校验、队列、Relay 和结果核验。
 
-### 中文使用顺序
+- **已打开副本**：直接看下方「手动接入已有窗口」。在 Linux AEDT 2021.1.0 的 Tee 示例副本上已实测，不会静默接管窗口。
+- **要启动专用 GUI**：按下列步骤操作。`check` 只查组件，`doctor` 做环境预检，只有 `launch` 启动 GUI。`close` 只关闭副本，不退出 GUI。
+
+### 启动专用 GUI / Dedicated launch overview
 
 1. **默认无需此组件。** GitHub 源码的 `hfss/` 已包含可选组件；轻量包不含组件。复制整个 `hfss/` 到 Linux 的空私有目录。使用前核对[许可范围](../LICENSING.md)：核心 MIT，Controller 和 IronPython Relay 适用 PolyForm Noncommercial 1.0.0。
 2. 使用独立的 HOME、X11 显示与窗口管理器，核对 2021 安装指纹和许可。为整个专用作业树设置时限，包括脱离原终端的 GUI 进程。按下方示例将厂商 Tee 放入空目录并核查依赖后再创建 `.reviewed-copy`，不要用真实工程直接试跑。安装、工程路径及变量名和值限 ASCII。
@@ -11,18 +14,17 @@
 
 ## 手动接入已有窗口 / Manual Run Script (experimental)
 
-**Linux 2021 R1 候选功能，未通过真机验收。** 用户只需在指定的现有 HFSS 窗口中执行一次
-**Tools → Run Script → `AttachHFSS.py`**。脚本由客户端按本次会话生成，不能从别的会话复用。
-Agent 在服务器侧负责以下准备和后续调用；不要运行 `launch` 或 `doctor` 来接管窗口。
+使用完整 `hfss/` 和核对过安装指纹的 2021 R1 环境。先在空私有目录中准备独立的工程副本，核查依赖、权限、结果目录后创建 `.reviewed-copy`（下方有 Tee 准备示例）。在普通 HFSS 窗口中只打开这一个副本，选中目标设计，确认空闲。**准备接入时磁盘副本须与另一目录中的独立原件内容相同**，界面内可有未保存的修改。不要同时编辑或启动第二个 GUI。
 
-- 两个模式共用同一个客户端、工程校验、队列、Relay 和结果核验。使用下方已审核的
-  2021 安装、完整包和带 `.reviewed-copy` 的私有副本。当前只支持一个已打开的工程；
-  磁盘副本在准备时须与独立原件相同，窗口内可以有尚未保存的修改。
-- 先手动打开副本并选中设计，确认空闲。指定真实 AEDT PID（不是启动器）、私有新运行路径、
-  原件与副本绝对路径。保持窗口打开，不要同时编辑。以下是 Tee 示例。
+Agent 指定同一用户的真实 AEDT PID（不是启动器）并生成脚本。用户只需在选定窗口执行一次 **Tools → Run Script → `AttachHFSS.py`**。不用 `doctor` 或 `launch`。再次接入需要新运行目录和新脚本。重连同一会话不必再点菜单；重复 `attach` 返回的是接入时的值，重新读数请用 `step read`。`save` 会保存包括用户修改在内的整个副本，不能把它当作解绑步骤。
+
+Use the full package and a private, reviewed 2021 R1 copy with `.reviewed-copy` as below. Open only that copy in a normal desktop and select the HFSS design. At preparation the on-disk copy must match a separate original in another directory; in-memory edits are allowed. Stop editing before handoff. Use the actual same-user AEDT PID, not the launcher. Skip `doctor` and `launch`.
+
+Set `skill` to the full `hfss/` folder, `src` and `copy` to the original and copy files, `run` to a **new** directory outside the copy directory, and `pid` to that PID. Use absolute, canonical ASCII paths, ASCII names and values, and the independently reviewed executable pin. Run one command at a time:
 
 ```bash
 # In a private Linux shell with the reviewed 2021 profile loaded:
+umask 077
 ctl() { python3 -I -S -B "$skill/scripts/controller_2021.py" "$@"; }
 ctl check
 ctl prepare-attach --run-dir "$run" --pid "$pid" --source "$src" --project "$copy" \
@@ -42,12 +44,18 @@ A stale expected value is rejected. `step save` is explicit and saves all edits,
 `detach` returns from the Relay loop, checks its receipt and verifies the original process is still alive.
 It does not save, close or quit. If a wait expires, recheck `attach` or `detach` with the same directory;
 never launch a replacement, repeat the menu action or terminate a user-owned process.
-Only use a disposable fixture for qualification. The earlier live tests below covered dedicated launch,
-not manual handoff or this modified Relay build.
+After a confirmed detach, a new handoff needs a fresh run directory and script. If the copy has been
+saved and no longer matches its original, preserve the edits; do not overwrite it to make the check pass.
+
+### 交还界面 / Returning control
+
+**正常交还用 `detach`**，核对 `detached=true` 和 `desktop_alive=true`。实测常驻脚本运行时界面可能不刷新，Controller 的 `stop` 只暂停投递，不能据此开始手动编辑。另在一次性副本上验证了原生 `oDesktop.PauseScript(...)`：确认暂停提示，手动编辑，再点 **Tools → Resume Script**。等原任务正常返回后再读回。它不是 `ctl` 的子命令。
+
+Prefer `detach` and check both flags. The resident Run Script can leave the display stale. Controller `stop` only pauses delivery; it did **not** allow a reliable manual edit in the live test. For a temporary handback inside the same session, the native `oDesktop.PauseScript(...)` test required an operator at the GUI and **Tools → Resume Script**. It is not a `ctl` command. While paused, do not submit another task or detach. Wait for the original task to return, then use a new `step read` with the operator-confirmed value.
 
 ## Choose the distribution
 
-| Download | Batch / official sessions | Dedicated 2021 GUI |
+| Download | Batch / official sessions | 2021 GUI (launch or manual) |
 |---|---|---|
 | Core ZIP | Included; no Controller dependency | Adapter and lock only. `check` fails closed without the optional runtime. |
 | Full repository or `--with-controller` ZIP | Same core | Includes pinned Controller **0.1.0a3+manual.1**, protocol **1**, Relay and schemas under `hfss/optional/hfss-controller/`. Still opt-in. |
@@ -61,9 +69,9 @@ python3 -B tools/build_skill.py --output /path/to/new-core.zip
 python3 -B tools/build_skill.py --with-controller --output /path/to/new-full.zip
 ```
 
-Verify the ZIP SHA-256 against a separately trusted record. Extract to an **empty**, private directory, not over another version. Install the resulting `hfss/` folder as a unit. For GUI calls transfer that whole folder unchanged to the server, not just `scripts/`. Do not mix builds. The client rejects a missing/modified module, Relay or schema, extra source files and bytecode caches. Run with `-I -S -B` as below. Both generated ZIPs include `distribution.json` with file digests; a direct repository copy uses the component lock instead. To roll back, end your dedicated session first, then select a separate core-only directory. Do not replace files under live sessions.
+Verify the ZIP SHA-256 against a separately trusted record. Extract to an **empty**, private directory, not over another version. Install the resulting `hfss/` folder as a unit. For GUI calls transfer that whole folder unchanged to the server, not just `scripts/`. Do not mix builds. The client rejects a missing/modified module, Relay or schema, extra source files and bytecode caches. Run with `-I -S -B` as below. Both generated ZIPs include `distribution.json` with file digests; a direct repository copy uses the component lock instead. To roll back, detach from the selected window or end your dedicated session first, then select a separate core-only directory. Do not replace files under live sessions.
 
-## Preflight and launch
+## Preflight and launch (dedicated GUI only)
 
 The target is a Linux client with standard-library CPython (historical target 3.6.8), local private POSIX storage, an authorized AEDT **2021.1.0** installation, embedded IronPython 2.7, and an existing **dedicated** X11 display with a window manager and Xauthority. Native external `ScriptEnv.Connect` was absent on the tested build. Prefer supported native live APIs if available; never fall back to another AEDT version or select a window by focus. For an existing GUI use only the explicit manual handoff above. Do not run untrusted scripts or use shared writable session storage.
 
@@ -102,7 +110,7 @@ ctl launch --run-dir "$run" "${opts[@]}"
 
 **First launch may need an operator.** With a new private HOME, the tested build showed a window-manager hotkey warning and a Directory Options dialog *before* the Relay could report ready. Arrange authorized access to that dedicated display before launch. Review the dialogs there, verify that the project directory is private and confirm only understood settings. Do not dismiss arbitrary prompts, automate blind clicks, copy an unrelated user profile or launch a second desktop. Wait for a successful launch and inspect the binding before submitting any task.
 
-## Reproduce the ten separate calls
+## Reproduce the ten separate calls (dedicated GUI only)
 
 Each `step` starts a short-lived Python client, **not** another AEDT. It binds the same process and active project and sends one isolated IronPython request. Run one line at a time and check each result. The third call must fail with the specific stale-value diagnostic; a different failure is not an acceptable negative test.
 

@@ -13,7 +13,7 @@ Confirm the returned identity against the project or user-provided target. Keep 
 
 ## Place the helpers on the server
 
-For 2021.1.0 use the [pinned native workflow](legacy-2021.md). If native repeated delivery is insufficient, the [optional dedicated GUI](controller-2021.md) requires the full folder with the optional PolyForm Noncommercial component and a dedicated X11 environment. Do not apply a newer profile or run the gRPC probe as a prerequisite to batch.
+For 2021.1.0 use the [pinned native workflow](legacy-2021.md). If native repeated delivery is insufficient, the [optional GUI route](controller-2021.md) requires the full folder with the PolyForm Noncommercial component. Use a dedicated X11 environment for `launch`; for manual handoff the operator runs the generated script inside the selected existing GUI. Do not apply a newer profile or run the gRPC probe as a prerequisite to batch.
 
 The client can run Windows, macOS or Linux with OpenSSH. The bundled helpers run on Linux with Bash and the selected AEDT installation's CPython. Copy [aedt.sh](../scripts/aedt.sh) and [session.py](../scripts/session.py) into the same user-owned server directory via SSH or SFTP. Start from [the installation profile](../assets/aedt-profile.example.sh) and copy it to a private shell file for each AEDT installation. The profile is executable shell content and should come from the operator.
 

@@ -22,14 +22,16 @@
 
 ## 已有 GUI 手动接入（实验性）
 
-Linux HFSS 2021 R1 用户可以在选定窗口内手动运行一次生成的 `AttachHFSS.py`，随后用原有 `step` 命令操作，`detach` 归还控制权。见[手动接入说明](hfss/references/controller-2021.md)。此候选功能仅通过离线模拟，以下专用 GUI 实测属于此前版本。
+**已在 Linux HFSS 2021 R1 的 Tee 示例副本上实测。** Agent 先为指定进程生成引导脚本，用户在目标窗口执行一次 **Tools → Run Script → `AttachHFSS.py`**。之后 Agent 能读到尚未保存的变量，沿用原有 `step` 校验和修改，并用 `detach` 交还窗口，不自动保存或关闭工程。每次重新接入都要生成新脚本，不能静默接管任意窗口。
+
+**需要手动编辑时，优先用 `detach`。** Controller 的 `stop` 只暂停投递，不能保证界面刷新。实测中，原生 `PauseScript` 配合 **Tools → Resume Script** 可在不解绑的情况下交替编辑。见[操作步骤](hfss/references/controller-2021.md)和[实测范围与限制](docs/controller-2021-validation.md)。
 
 ## 选择安装包
 
 | 场景 | 安装内容 |
 |---|---|
 | 盘点、限定求解、导出或官方接口交互 | 默认仓库或轻量包即可，**不依赖 Controller**。2021 R1 请先读[安装指纹与工程保护](hfss/references/legacy-2021.md)，不要照搬下方无指纹示例。 |
-| Linux 2021 R1 需要连续操作同一 GUI，且官方接口无法持续投递 | 使用[可选兼容包](hfss/references/controller-2021.md)。启动专用 GUI，不接管任意窗口。完整复制 `hfss/`，包含可选运行时。 |
+| Linux 2021 R1 需要连续操作同一 GUI，且官方接口无法持续投递 | 使用[可选兼容包](hfss/references/controller-2021.md)。完整复制 `hfss/`，可启动专用 GUI，或手动接入只打开一个已审核副本的现有 GUI。 |
 
 GitHub 源码已包含 [HFSS Controller 与 IronPython Relay](hfss/optional/hfss-controller/)，无需另一个仓库、pip 安装或联网下载。**核心和接入脚本保持 MIT；仅 `hfss/optional/hfss-controller/` 适用 [PolyForm Noncommercial 1.0.0](hfss/optional/hfss-controller/LICENSE)**，随附 [NOTICE](hfss/optional/hfss-controller/NOTICE)。使用或再分发前请核对[许可范围](hfss/LICENSING.md)。组件不会自动启用，也不提供 AEDT 许可。
 
@@ -73,4 +75,4 @@ python3 hfss/scripts/batch.py inspect --project "$project" --run-dir "$lab/list"
 
 Linux AEDT 2026 R1 已在厂商 Tee 示例上完成单核自动 HPC 定向求解、指定 variation 的三端口导出和关联校验。详见[批处理选项](hfss/references/batch.md)。独立 Python 3.13 + PyAEDT 使用本地 UDS 重连同一进程、修改副本并保存重开，见[交互路线](hfss/references/grpc.md)。同一安装上还验证了 PyAEDT-MCP 的 stdio 连接、项目和设计枚举、配置导出与保留进程断开。不是 2024 R1 或 MCP 全功能验收。
 
-**2021 R1 实测**：从完整包及仓库源码各启动一个专用 GUI，每轮在同一进程上执行十次请求，包含错误旧值拒绝、保存、重开和读回。首次使用新 HOME 可能需要确认启动提示。核心包另行完成一次单核求解，导出 41 点三端口网络。见[回归结果与限制](docs/controller-2021-validation.md)。不能接管任意已打开的 GUI。
+**2021 R1 早期专用 GUI 与求解实测**：从完整包及仓库源码各启动一个专用 GUI，每轮在同一进程上执行十次请求，包含错误旧值拒绝、保存、重开和读回。首次使用新 HOME 可能需要确认启动提示。核心包另行完成一次单核求解，导出 41 点三端口网络。见[回归结果与限制](docs/controller-2021-validation.md)。
