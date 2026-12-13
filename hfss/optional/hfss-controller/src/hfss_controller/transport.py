@@ -28,7 +28,7 @@ def _ensure_relay_accepting_tasks(session_dir):
                     {"field": name, "expected": expected, "relay": status},
                 )
     lease = status.get("interactive_lease") or {}
-    if (status.get("state") == "STOPPED" or
+    if (status.get("state") in ("STOPPED", "DETACHED") or
             lease.get("state") in ("ACTIVE", "EXPIRED")):
         message = (
             "Relay has a manual-interaction lease; release the exact lease token "

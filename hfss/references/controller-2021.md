@@ -1,6 +1,6 @@
 # Optional Controller · Linux AEDT 2021 R1
 
-**有原生接口就用原生接口。** 批处理无需安装本组件。只有需要对同一个专用 GUI 连续投递任务、且目标安装缺少已验证的官方连接时，才选兼容包。不是任意窗口接管工具。`check` 只查组件，`doctor` 只做环境预检，只有 `launch` 启动 GUI。执行示例须先获准使用专用显示、软件许可和独立工程副本。`close` 只关闭副本，不退出 GUI。
+**有原生接口就用原生接口。** 批处理无需安装本组件。只有需要对同一个专用 GUI 连续投递任务、且目标安装缺少已验证的官方连接时，才选兼容包。它不会静默接管窗口。已有 GUI 可试用下方手动接入模式（仅离线验证）。`check` 只查组件，`doctor` 只做环境预检，只有 `launch` 启动 GUI。执行示例须先获准使用专用显示、软件许可和独立工程副本。`close` 只关闭副本，不退出 GUI。
 
 ### 中文使用顺序
 
@@ -9,14 +9,50 @@
 3. `check → doctor → launch`。新 HOME 首次启动时需能查看专用桌面；在实测环境中须确认窗口快捷键提示和工程目录选项。只确认已核实的提示和私有目录，不能盲点或重复启动。收到 `binding.json` 后，使用同一 `run` 目录逐次 `step`。第 03 次错误旧值应被拒绝；第 07 次保存后独立核对原件不变及副本摘要，才可重开、读回、关闭。每个操作键只用一次。
 4. 断连后有 `pending.json` 时只用 `collect` 取回结果；没有任务 ID、进程已失联或出现模态对话框时先查日志，不能重发。`stop` 只暂停投递，`close` 只关工程。最后用本机受控的作业管理工具结束专用进程树，不能按名称清理其他窗口。
 
+## 手动接入已有窗口 / Manual Run Script (experimental)
+
+**Linux 2021 R1 候选功能，未通过真机验收。** 用户只需在指定的现有 HFSS 窗口中执行一次
+**Tools → Run Script → `AttachHFSS.py`**。脚本由客户端按本次会话生成，不能从别的会话复用。
+Agent 在服务器侧负责以下准备和后续调用；不要运行 `launch` 或 `doctor` 来接管窗口。
+
+- 两个模式共用同一个客户端、工程校验、队列、Relay 和结果核验。使用下方已审核的
+  2021 安装、完整包和带 `.reviewed-copy` 的私有副本。当前只支持一个已打开的工程；
+  磁盘副本在准备时须与独立原件相同，窗口内可以有尚未保存的修改。
+- 先手动打开副本并选中设计，确认空闲。指定真实 AEDT PID（不是启动器）、私有新运行路径、
+  原件与副本绝对路径。保持窗口打开，不要同时编辑。以下是 Tee 示例。
+
+```bash
+# In a private Linux shell with the reviewed 2021 profile loaded:
+ctl() { python3 -I -S -B "$skill/scripts/controller_2021.py" "$@"; }
+ctl check
+ctl prepare-attach --run-dir "$run" --pid "$pid" --source "$src" --project "$copy" \
+  --design TeeModel --variable offset --pin-2021 "$HFSS_2021_SHA256"
+# User runs the returned AttachHFSS.py ONCE inside the selected GUI.
+ctl attach --run-dir "$run" --timeout 60
+# Confirm initial_read. The following example assumes the current value is 0in.
+ctl step --run-dir "$run" --key 01 read --expect 0in
+ctl step --run-dir "$run" --key 02 change --expect 0in --value 0.1in
+ctl step --run-dir "$run" --key 03 read --expect 0.1in
+ctl detach --run-dir "$run" --timeout 15
+```
+
+`attach` returns the **initial** in-memory value, not a live refresh. Use `step read` to recheck.
+A stale expected value is rejected. `step save` is explicit and saves all edits, including the operator's.
+`open`, `reopen` and `close` are for launched sessions only. Collect outstanding work before detach.
+`detach` returns from the Relay loop, checks its receipt and verifies the original process is still alive.
+It does not save, close or quit. If a wait expires, recheck `attach` or `detach` with the same directory;
+never launch a replacement, repeat the menu action or terminate a user-owned process.
+Only use a disposable fixture for qualification. The earlier live tests below covered dedicated launch,
+not manual handoff or this modified Relay build.
+
 ## Choose the distribution
 
 | Download | Batch / official sessions | Dedicated 2021 GUI |
 |---|---|---|
 | Core ZIP | Included; no Controller dependency | Adapter and lock only. `check` fails closed without the optional runtime. |
-| Full repository or `--with-controller` ZIP | Same core | Includes pinned Controller **0.1.0a3**, protocol **1**, Relay and schemas under `hfss/optional/hfss-controller/`. Still opt-in. |
+| Full repository or `--with-controller` ZIP | Same core | Includes pinned Controller **0.1.0a3+manual.1**, protocol **1**, Relay and schemas under `hfss/optional/hfss-controller/`. Still opt-in. |
 
-The core is MIT. Only `optional/hfss-controller/` (Controller, IronPython Relay and support files) is distributed under **PolyForm Noncommercial 1.0.0**. Read its LICENSE and preserve its NOTICE. See [license boundaries](../LICENSING.md). The runtime is included in the source tree; no second checkout, pip installation, automatic download, daemon or network port is needed. The lock pins the files individually, including license and notice. Runtime source revision: `891915aec1cad6b3d4a6dcf125ba3b8fc848ae34`. A matching version string alone is insufficient.
+The core is MIT. Only `optional/hfss-controller/` (Controller, IronPython Relay and support files) is distributed under **PolyForm Noncommercial 1.0.0**. Read its LICENSE and preserve its NOTICE. See [license boundaries](../LICENSING.md). The runtime is included in the source tree; no second checkout, pip installation, automatic download, daemon or network port is needed. The lock pins the files individually, including license and notice. Base revision before the manual handoff patch: `891915aec1cad6b3d4a6dcf125ba3b8fc848ae34`. A matching version string alone is insufficient.
 
 From the Skill repository root on a trusted build machine (Python 3.10+):
 
@@ -29,7 +65,7 @@ Verify the ZIP SHA-256 against a separately trusted record. Extract to an **empt
 
 ## Preflight and launch
 
-The target is a Linux client with standard-library CPython (historical target 3.6.8), local private POSIX storage, an authorized AEDT **2021.1.0** installation, embedded IronPython 2.7, and an existing **dedicated** X11 display with a window manager and Xauthority. Native external `ScriptEnv.Connect` was absent on the tested build. Prefer supported native live APIs if available; never fall back to another AEDT version or attach to a manually opened window. Do not run untrusted scripts or use shared writable session storage.
+The target is a Linux client with standard-library CPython (historical target 3.6.8), local private POSIX storage, an authorized AEDT **2021.1.0** installation, embedded IronPython 2.7, and an existing **dedicated** X11 display with a window manager and Xauthority. Native external `ScriptEnv.Connect` was absent on the tested build. Prefer supported native live APIs if available; never fall back to another AEDT version or select a window by focus. For an existing GUI use only the explicit manual handoff above. Do not run untrusted scripts or use shared writable session storage.
 
 Run the following as the same operator in Bash. Start inside a site-approved, time-bounded job with process-tree cleanup covering **detached child sessions**, a private HOME and a dedicated display. A timeout of the SSH client alone is insufficient. Keep secrets, licenses, logs, scripts and all project files outside the repository. Set the real `HFSS_INSTALL`, `HFSS_LAUNCHER`, license environment, `DISPLAY` and `XAUTHORITY` in the private 2021 profile. The executable pin must come from an independent installation review; see [native 2021 checks](legacy-2021.md).
 

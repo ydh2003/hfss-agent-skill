@@ -1,7 +1,7 @@
 """Opt-in client for a pinned, separately licensed Linux 2021 R1 GUI component.
 
 Only the explicit launch command starts a desktop. This client never solves,
-attaches, downloads a dependency, or retries a submission.
+selects a window by focus, downloads a dependency, or retries a submission.
 """
 import argparse
 import hashlib
@@ -90,10 +90,12 @@ def prepare(args):
     original = batch.digest(source)
     require(original == batch.digest(project), 'initial copy differs from original')
     require(args.design and args.variable and not args.variable.startswith('$'), 'expected local variable')
-    require(os.environ.get('DISPLAY') and os.environ.get('XAUTHORITY'), 'dedicated X11 display required')
+    manual = args.command == 'prepare-attach'
+    if not manual:
+        require(os.environ.get('DISPLAY') and os.environ.get('XAUTHORITY'), 'dedicated X11 display required')
     install = str(Path(os.environ['HFSS_INSTALL']).resolve(strict=True))
     cfg = dict(schema_version=1, installation=dict(root=install, launcher=os.environ['HFSS_LAUNCHER']),
-               display=dict(display=os.environ['DISPLAY'], xauthority=os.environ['XAUTHORITY']),
+               display=dict(display=os.environ.get('DISPLAY'), xauthority=os.environ.get('XAUTHORITY')),
                storage=dict(session_root=str(work / 'sessions')),
                safety=dict(require_no_unowned_same_user_aedt=True),
                relay=dict(ready_timeout_seconds=460, poll_interval_ms=250, ui_pump_interval_ms=20))
@@ -102,6 +104,10 @@ def prepare(args):
     work.mkdir(mode=0o700)
     atomic_write_json(work / 'controller.json', cfg)
     config = load_config(work / 'controller.json')
+    if manual:
+        from hfss_controller.manual import invite
+        return invite(config, work, args.pid, target_for(args, args.pid, install), source, original,
+                      HERE / 'legacy_task.py', LOCK['files'][RELAY])
     health = run_doctor(config)
     atomic_write_json(work / 'doctor.json', health)
     require(health['status'] == 'OK' and not health['processes']['same_user_aedt'],
@@ -111,11 +117,15 @@ def prepare(args):
     session = launch(config)['session']
     state = dict(session_id=session['session_id'], source=str(source), original_sha256=original,
                  identity={k: session[k] for k in IDENTITY}, saved_sha256=None,
-                 target=dict(project=str(project), copy_dir=str(project.parent), design=args.design,
-                             variable=args.variable, pid=session['aedt_pid'], install=install))
+                 mode='launch', target=target_for(args, session['aedt_pid'], install))
     atomic_write_json(work / 'binding.json', state)
     validate_session(work, state, idle=True)
     return state
+
+
+def target_for(args, pid, install):
+    return dict(project=str(args.project), copy_dir=str(args.project.parent), design=args.design,
+                variable=args.variable, pid=pid, install=install)
 
 
 def validate_session(work, state, idle=False):
@@ -170,6 +180,9 @@ def submit(work, state, args):
     from hfss_controller.util import atomic_write_json
     require(not (work / 'pending.json').exists(), 'unresolved action: collect first; never resubmit')
     require(re.fullmatch('[a-zA-Z0-9_-]{1,64}', args.key), 'invalid operation key')
+    if state.get('mode') == 'manual':
+        require(args.action not in ('open', 'close', 'reopen'), 'user owns the project; use detach')
+        require(not (work / 'detach.json').exists(), 'detach in progress or complete')
     req = dict(state['target'], action=args.action, expect=args.expect)
     for value in (args.expect, args.value):
         if value is not None:
@@ -248,14 +261,42 @@ def collect(work, state, timeout):
     return dict(result=data, task_id=tid, session_id=state['session_id'], saved_sha256=state['saved_sha256'])
 
 
+def manual_control(work, state, command, timeout):
+    from hfss_controller.manual import detach
+    from hfss_controller.util import atomic_write_json, read_json
+    require(state.get('mode') == 'manual', 'expected a manually opened session')
+    require(not (work / 'pending.json').exists(), 'collect pending task first')
+    if command == 'detach':
+        folder = validate_session(work, state, idle=not (work / 'detach.json').exists())
+        return detach(work, folder, state, timeout)
+    require(not (work / 'detach.json').exists(), 'session already detaching or detached')
+    status = work / 'sessions' / state['session_id'] / 'status'
+    deadline = time.monotonic() + timeout
+    while not (status / 'heartbeat.json').is_file():
+        if (status / 'relay_traceback.txt').exists():
+            raise ValueError('Relay startup failed; inspect private traceback')
+        require(time.monotonic() < deadline, 'waiting for Run Script; recheck attach, not the bootstrap')
+        time.sleep(.2)
+    if 'identity' not in state:
+        ready = read_json(status / 'relay.json')
+        require(ready['aedt_start_ticks'] == state['ticks'], 'GUI process was replaced')
+        state['identity'] = {k: ready[k] for k in IDENTITY}
+    folder = validate_session(work, state, idle=True)
+    atomic_write_json(work / 'binding.json', state)
+    return dict(session_id=state['session_id'], identity=state['identity'],
+                initial_read=read_json(folder / 'status/initial.json'))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='command')
     sub.add_parser('check', help='offline component and protocol check; no AEDT')
-    for name in ('doctor', 'launch', 'step', 'collect'):
+    for name in ('doctor', 'launch', 'prepare-attach', 'attach', 'detach', 'step', 'collect'):
         cmd = sub.add_parser(name)
         cmd.add_argument('--run-dir', type=Path, required=True)
-        if name in ('doctor', 'launch'):
+        if name == 'prepare-attach':
+            cmd.add_argument('--pid', required=True, type=int)
+        if name in ('doctor', 'launch', 'prepare-attach'):
             for field in ('source', 'project', 'design', 'variable', 'pin-2021'):
                 cmd.add_argument('--' + field, required=True, type=Path if field in ('source', 'project') else str)
         else:
@@ -274,7 +315,7 @@ def main():
         return info
     require(sys.platform.startswith('linux'), 'live Controller operations require Linux')
     os.umask(0o077)
-    if args.command in ('doctor', 'launch'):
+    if args.command in ('doctor', 'launch', 'prepare-attach'):
         return prepare(args)
     import fcntl
     from hfss_controller.util import read_json
@@ -283,7 +324,12 @@ def main():
             and not work.stat().st_mode & 0o077 and 0 < args.timeout <= 600, 'invalid run directory or timeout')
     with (work / 'client.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        state = read_json(work / 'binding.json')
+        binding = work / 'binding.json'
+        if args.command == 'attach' and not binding.exists():
+            binding = work / 'invitation.json'
+        state = read_json(binding)
+        if args.command in ('attach', 'detach'):
+            return manual_control(work, state, args.command, args.timeout)
         if args.command == 'step':
             submit(work, state, args)
         return collect(work, state, args.timeout)

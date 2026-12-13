@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""In-process task for a dedicated Linux 2021.1.0 desktop. IronPython 2.7 compatible.
+"""In-process task for a selected Linux 2021.1.0 desktop. IronPython 2.7 compatible.
 
 Call run_legacy(oDesktop, request) once per request. No attach or active-window fallback.
 The caller stages a self-contained copy and checks the enclosing Relay receipt.
@@ -53,7 +53,8 @@ def run_legacy(desktop, req):
         return selected()
 
     project, design, before = open_copy() if action == 'open' else selected()
-    if before != req['expect']:
+    # The one-time in-GUI handshake reads the current value, including unsaved edits.
+    if not (action == 'read' and 'expect' not in req) and before != req['expect']:
         raise ValueError('stale expected value')
     target = before
     if action == 'change':

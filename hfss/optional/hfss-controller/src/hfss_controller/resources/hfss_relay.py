@@ -13,10 +13,11 @@ import uuid
 from StringIO import StringIO
 
 
-RELAY_VERSION = "0.1.0a3"
+RELAY_VERSION = "0.1.0a3+manual.1"
 PROTOCOL_VERSION = 1
-SESSION_DIR = os.environ["HFSS_BRIDGE_SESSION_DIR"]
-INSTALL_ROOT = os.environ["HFSS_BRIDGE_INSTALL_ROOT"]
+MANUAL = globals().get("_manual_session")
+SESSION_DIR = MANUAL["folder"] if MANUAL else os.environ["HFSS_BRIDGE_SESSION_DIR"]
+INSTALL_ROOT = MANUAL["target"]["install"] if MANUAL else os.environ["HFSS_BRIDGE_INSTALL_ROOT"]
 TASK_POLL_INTERVAL_MS = max(50, int(os.environ.get("HFSS_BRIDGE_POLL_INTERVAL_MS", "500")))
 TASK_POLL_SECONDS = TASK_POLL_INTERVAL_MS / 1000.0
 UI_PUMP_INTERVAL_MS = max(5, int(os.environ.get("HFSS_BRIDGE_UI_PUMP_INTERVAL_MS", "20")))
@@ -24,7 +25,7 @@ UI_PUMP_SECONDS = UI_PUMP_INTERVAL_MS / 1000.0
 HEARTBEAT_SECONDS = max(1.0, float(os.environ.get("HFSS_BRIDGE_HEARTBEAT_SECONDS", "5")))
 SCRIPTING_GUIDE = os.environ.get("HFSS_BRIDGE_SCRIPTING_GUIDE")
 SCRIPTENV_DIR = os.path.join(INSTALL_ROOT, "PythonFiles", "DesktopPlugin")
-if SCRIPTENV_DIR not in sys.path:
+if not MANUAL and SCRIPTENV_DIR not in sys.path:
     sys.path.insert(0, SCRIPTENV_DIR)
 
 STATUS_DIR = os.path.join(SESSION_DIR, "status")
@@ -168,6 +169,8 @@ def update_session_lifecycle(state, interaction_mode):
     try:
         value = read_json(SESSION_PATH)
         value["state"] = state
+        if MANUAL:
+            value["aedt_pid"] = int(oDesktop.GetProcessID())
         value["interaction_mode"] = interaction_mode
         value["aedt_start_ticks"] = AEDT_START_TICKS
         value["relay_instance_id"] = RELAY_INSTANCE_ID
@@ -643,7 +646,6 @@ for directory in (STATUS_DIR, LOG_DIR, PENDING_DIR, RUNNING_DIR, COMPLETED_DIR, 
 log("RELAY_SCRIPT_STARTED")
 
 try:
-    import ScriptEnv
     import clr
     clr.AddReference("System.Windows.Forms")
     from System.Threading import Thread
@@ -651,7 +653,9 @@ try:
 
     BOOTSTRAP_THREAD_ID = int(Thread.CurrentThread.ManagedThreadId)
     CALLBACK_THREAD_ID = BOOTSTRAP_THREAD_ID
-    ScriptEnv.Initialize("Ansoft.ElectronicsDesktop")
+    if not MANUAL:
+        import ScriptEnv
+        ScriptEnv.Initialize("Ansoft.ElectronicsDesktop")
     orphan_old_running_tasks()
     persistent_namespace = {}
     aedt_pid = int(oDesktop.GetProcessID())
@@ -659,6 +663,12 @@ try:
     if AEDT_START_TICKS is None:
         raise RuntimeError("AEDT_PROCESS_START_TICKS_UNAVAILABLE")
     RELAY_INSTANCE_ID = uuid.uuid4().hex
+    if MANUAL:
+        if MANUAL["ticks"] != AEDT_START_TICKS or MANUAL["target"]["pid"] != aedt_pid:
+            raise RuntimeError("Wrong GUI process or start time")
+        # Reuse the normal task's active path, design and variable checks. Never open a file.
+        initial = run_legacy(oDesktop, dict(MANUAL["target"], action="read"))
+        write_json(os.path.join(STATUS_DIR, "initial.json"), initial)
     transport_enabled = True
     last_control_request_id = None
     last_heartbeat_at = 0.0
@@ -861,6 +871,17 @@ try:
                     UI_PUMP_MAX_GAP_SECONDS, pump_time - UI_PUMP_LAST_AT)
             UI_PUMP_LAST_AT = pump_time
             UI_PUMP_COUNT += 1
+            if MANUAL and os.path.isfile(MANUAL["detach"]):
+                request = read_json(MANUAL["detach"])
+                if (request.get("session_id") == MANUAL["session_id"] and
+                        request.get("identity") == dict(aedt_pid=aedt_pid, aedt_start_ticks=AEDT_START_TICKS,
+                                                        relay_instance_id=RELAY_INSTANCE_ID) and
+                        not any(os.listdir(d) for d in (PENDING_DIR, RUNNING_DIR,
+                                                        os.path.join(TASKS_DIR, "incoming")))):
+                    if not update_session_lifecycle("DETACHED", "DETACHED"):
+                        raise RuntimeError("Detach sync failed")
+                    write_relay_status("DETACHED", "DETACHED", aedt_pid, session_state_synced=True)
+                    break
             apply_control_request()
             refresh_interactive_lease()
             if not transport_enabled:

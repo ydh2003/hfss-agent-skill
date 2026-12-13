@@ -20,6 +20,10 @@ The plot comes from a Linux AEDT 2026 R1 run. The first export failed **after a 
 
 In a separate test, AEDT 2024 R1 exited with code `0` on an unsolved export. The helper rejected it based on the log. Process completion, convergence and file validation are separate checks.
 
+## Experimental manual handoff
+
+For an existing Linux 2021 R1 window, the operator runs a generated `AttachHFSS.py` once. Use the same `step` client, then `detach` without closing the desktop. See the [manual handoff guide](hfss/references/controller-2021.md). Offline rehearsal only; live results below refer to the earlier dedicated-launch build.
+
 ## Choose a distribution
 
 - **MIT core ZIP:** native batch and supported official session APIs need no Controller. For Linux **2021 R1** follow the [pinned workflow](hfss/references/legacy-2021.md) instead of the unpinned quick start below. Build with `python3 -B tools/build_skill.py --output /path/to/core.zip`.

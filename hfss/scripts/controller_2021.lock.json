@@ -1,14 +1,14 @@
 {
   "name": "hfss-controller",
-  "version": "0.1.0a3",
+  "version": "0.1.0a3+manual.1",
   "protocol": 1,
   "revision": "891915aec1cad6b3d4a6dcf125ba3b8fc848ae34",
   "license": "PolyForm-Noncommercial-1.0.0",
   "files": {
     "LICENSE": "ffcca38841adb694b6f380647e15f17c446a4d1656fed51a1e2041d064c94cc8",
     "NOTICE": "e13a35b2b6d89f2890094bdac28207140a2b8eb76693a71de7dbfd7d3b3c34d6",
-    "README.md": "3704a81ea8dc9f89e581be4f139973564dd2c098143cc6bc8d87e0e5abf0b6f0",
-    "src/hfss_controller/__init__.py": "a9abc76f7097750503f45da5aa8078b4d5a2fe5273a035fe7eaec1b3b97d4336",
+    "README.md": "f794a345b02fca499a8dcffe12dd0fd4d28c105873c1a5ae2ce3c24132121091",
+    "src/hfss_controller/__init__.py": "d2c964cc4840f2a8bb9deaf3a5b49bbd9d7229ed369a6c879d10d652074aaf86",
     "src/hfss_controller/cli.py": "87c116c21130924615637b255c73922fb24bddf8d313507fd48e8fcd9e4ae9b4",
     "src/hfss_controller/config.py": "832109fdd4e3e6b96e88a2ccf85010ec1644be210b976e389510d46f2cf07cc9",
     "src/hfss_controller/context.py": "090be85cbd4e967bf90acd3c77dc048a484cf837c962c68066d060c0b98094dc",
@@ -16,9 +16,11 @@
     "src/hfss_controller/errors.py": "c702118fab6b2c6d3bbf29e7fefdaec0bc446360ee9908e6be875e4fbb98c2a5",
     "src/hfss_controller/launcher.py": "6e7d4095cb7b5ac77bf7bb5f783ad783c89979b79e0b78c82097ef165efc5088",
     "src/hfss_controller/lifecycle.py": "6aae47fe1fcc6d73fe4ea37974464e947d6cd272cc243a2c53f7938bf7052ae3",
+    "src/hfss_controller/manual.py": "12a9a355c8efa65e78b45bf79d108894cff6197f6cff28b41c4c1a566af9b432",
     "src/hfss_controller/process_info.py": "93fe9f44b2f4f4e70a1b52eab8a9064aa603439539880cff85413b43bd2eea49",
     "src/hfss_controller/resources/__init__.py": "133c0d842511e86efac5c89ae302f4de448d93ce1f8d8b879995abd57ddac881",
-    "src/hfss_controller/resources/hfss_relay.py": "fb790a086705cfc4127feed6d3decd03a845ce4ced470d421e11c2a2d1871b01",
+    "src/hfss_controller/resources/attach_2021.py": "425a37ce87d0b9e9ae48b69129bb3a26dbd89da124f5dca67f6fed8db4d6b978",
+    "src/hfss_controller/resources/hfss_relay.py": "af93800462654146229db214b5db6333a4128a2c2110969c69758c2579901e1c",
     "src/hfss_controller/result.py": "e5ecf498dabeb22cc267430303383499f2a51366ad754f40e8a2faa0bbc35dec",
     "src/hfss_controller/schemas/__init__.py": "8765441aa11070dd373f7c65bbc54f7c94145043b518f2976179569913e8ca2d",
     "src/hfss_controller/schemas/context.schema.json": "1c7ce82372d2d4a2bca6f2cbc4a3ca1b5881532755e4454061d1ea1b4e7aca00",
@@ -27,7 +29,7 @@
     "src/hfss_controller/schemas/task-result.schema.json": "91cd4846410a47518cb6850056c66874fb876421a38cd66ee40e76a537f8bd16",
     "src/hfss_controller/session.py": "4c2243ed3a00901e7a2254bfefdc859eedc56c29fbc62389420bdfd7a81d9395",
     "src/hfss_controller/task.py": "5ee834cfe0abb02eef0374bf81246dcfca5b59083ea8ea94e5227b3a18a1837d",
-    "src/hfss_controller/transport.py": "1b1f41db03b2cdc83c8ee2619e09831fa3d3418d82bd0bd5bc73f6beda7c1c69",
+    "src/hfss_controller/transport.py": "39d180e739c4ddd4d8aa8c4735dfddced4e1fd580502010bf1e809a06f4abbdf",
     "src/hfss_controller/util.py": "834b15b4bfaca5f92ffcb3270ac526cbb824c3bed0e513ab2ad505ae33638ec9"
   }
 }
