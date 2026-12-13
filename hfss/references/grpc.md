@@ -1,5 +1,7 @@
 # Selected Linux gRPC sessions
 
+This is not a universal 2021 R1 attachment recipe. Where `ScriptEnv.Connect` is absent, use [native batch](legacy-2021.md) or, only for repeated GUI requests, the [optional licensed Controller](controller-2021.md).
+
 Use `bash "$helpers/aedt.sh" "$profile" doctor` to check the selected interpreter and binding. This does not check a license or live server. Use an explicitly selected gRPC-enabled session or start a dedicated session in a persistent remote shell:
 
 ```bash

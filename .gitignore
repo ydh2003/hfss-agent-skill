@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Separately licensed runtime and private GUI run files must stay out of Git.
+/hfss/optional/
+/hfss/distribution.json
+/hfss/LICENSE
+controller.local.*
+.reviewed-copy
+*.aedt
+*.aedtresults/

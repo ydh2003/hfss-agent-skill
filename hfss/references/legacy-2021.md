@@ -1,4 +1,4 @@
-# Native Linux 2021 R1: local candidate
+# Native Linux 2021 R1
 
 The batch helper refuses recognizable native 2021 R1 inputs without a pin. This guarded route is for reviewed, self-contained, **native 2021 R1** text projects, not a converter. Preserve original project and result hashes, confirm all external references first, and never use a newer release as a fallback. Desktop 2021.1.0 and the client Python 3.6.8 were exercised together on Linux; the embedded runtime was IronPython 2.7.4. Do not import the client tools inside AEDT. Use one helper directory from one candidate.
 
@@ -18,6 +18,8 @@ python3 -B "$helpers/batch.py" collect "$lab/export"
 Replace `Example.aedt` by the actual staged basename. The conservative solve requires one design, one setup, one sweep and a matching inspected input; it rejects multi-scope projects rather than guessing. Check for non-target results and explicitly review convergence. For historical solutions omit `--from-solve` and use a **different** independent staging directory. Compare complex matrices on the exact grid; do not substitute a cached result for a new solve. In the Tee trial, `0.1in` was stored as `offset='0.10000000000000001in'` in the solved variation. Use `ListVariations` verbatim. A failed empty export returned zero in the vendor process.
 
 ## Optional repeated GUI calls
+
+The repository alone includes **only the client and payload**, not the separately licensed Controller. Use the [optional component guide](controller-2021.md) for authorized offline packaging, `check`, `doctor`, guarded `launch`, individual `step` calls and `collect`. The native route above never imports the component. The protocol details below are for review, not an instruction to manually re-submit a pending operation.
 
 Use only an isolated, controller-owned session when native repeated delivery is unavailable. `legacy_task.py` is plain in-process code, not a launcher. Stage a privately owned copy in a new directory, audit libraries, result links and permissions, then create `.reviewed-copy` there to attest review. Use its real absolute path, never a shared directory. The marker is not a security boundary. Stage any referenced documentation if a modal prompt would block playback. Use a dedicated X11 display with a window manager. Verify Controller readiness, start ticks and Relay ID **on every submission**. The tested Controller runs IronPython in isolated namespaces. For each task submit the source followed by `result = run_legacy(oDesktop, request)` with a literal request, for example:
 

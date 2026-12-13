@@ -1,0 +1,103 @@
+# Optional Controller · Linux AEDT 2021 R1
+
+**有原生接口就用原生接口。** 批处理无需安装本组件。只有需要对同一个专用 GUI 连续投递任务、且目标安装缺少已验证的官方连接时，才选兼容包。不是任意窗口接管工具。`check` 只查组件，`doctor` 只做环境预检，只有 `launch` 启动 GUI。执行示例须先获准使用专用显示、软件许可和独立工程副本。`close` 只关闭副本，不退出 GUI。
+
+### 中文使用顺序
+
+1. **默认无需此组件。** 只有 `hfss/` 和接入脚本时不能持续控制 2021 GUI。获准用户使用内部兼容包，或按下方命令从获准的 Controller 源码离线构建。将整个 `hfss/` 目录复制到 Linux 私有目录，勿覆盖旧安装。受限组件的许可证在 `hfss/optional/hfss-controller/LICENSE`。
+2. 使用独立的 HOME、X11 显示与窗口管理器，核对 2021 安装指纹和许可。为整个专用作业树设置时限，包括脱离原终端的 GUI 进程。按下方示例将厂商 Tee 放入空目录并核查依赖后再创建 `.reviewed-copy`，不要用真实工程直接试跑。安装、工程路径及变量名和值限 ASCII。
+3. `check → doctor → launch`，同一 `run` 目录逐次 `step`。第 03 次错误旧值应被拒绝；第 07 次保存后独立核对原件不变及副本摘要，才可重开、读回、关闭。每个操作键只用一次。
+4. 断连后有 `pending.json` 时只用 `collect` 取回结果；没有任务 ID、进程已失联或出现模态对话框时先查日志，不能重发。`stop` 只暂停投递，`close` 只关工程。最后用本机受控的作业管理工具结束专用进程树，不能按名称清理其他窗口。
+
+## Choose the distribution
+
+| Download | Batch / official sessions | Dedicated 2021 GUI |
+|---|---|---|
+| Repository or core ZIP | Included; no Controller dependency | Adapter and lock only. `check` fails closed without the licensed runtime. |
+| Authorized internal ZIP | Same core | Includes pinned Controller **0.1.0a3**, protocol **1**, Relay and schemas under `hfss/optional/hfss-controller/`. Still opt-in. |
+
+Use an approved internal package from the rights holder or build from an authorized LF source checkout. The Skill is MIT; Controller is **not** MIT. Its own `optional/hfss-controller/LICENSE` governs it. Do not publish a combined ZIP or copy the runtime to the public tree without permission. No package index, auto-download, pip installation, daemon or additional port. The builder reads only files named in the lock, including the original license. The locked runtime corresponds to `891915aec1cad6b3d4a6dcf125ba3b8fc848ae34`; a matching version string alone is not sufficient.
+
+From the Skill repository root on a trusted build machine (Python 3.10+):
+
+```bash
+python3 -B tools/build_skill.py --output /path/to/new-core.zip
+# Only for authorized internal use. Use a new path outside the public repository.
+python3 -B tools/build_skill.py --controller-source /path/to/hfss-controller \
+    --authorized-internal-use --output /path/to/private/new-internal.zip
+```
+
+Verify the ZIP SHA-256 against a separately trusted record. Extract to an **empty**, private directory, not over another version. Install the resulting `hfss/` folder as a unit. For GUI calls transfer that whole folder unchanged to the server, not just `scripts/`. Do not mix builds. The client rejects a missing/modified module, Relay or schema, extra source files and bytecode caches. Run with `-I -S -B` as below. `distribution.json` lists included file digests. To roll back, end your dedicated session first, then select a separate core-only directory. Do not replace files under live sessions.
+
+## Preflight and launch
+
+The target is a Linux client with standard-library CPython (historical target 3.6.8), local private POSIX storage, an authorized AEDT **2021.1.0** installation, embedded IronPython 2.7, and an existing **dedicated** X11 display with a window manager and Xauthority. Native external `ScriptEnv.Connect` was absent on the tested build. Prefer supported native live APIs if available; never fall back to another AEDT version or attach to a manually opened window. Do not run untrusted scripts or use shared writable session storage.
+
+Run the following as the same operator in Bash. Start inside a site-approved, time-bounded job with process-tree cleanup covering **detached child sessions**, a private HOME and a dedicated display. A timeout of the SSH client alone is insufficient. Keep secrets, licenses, logs, scripts and all project files outside the repository. Set the real `HFSS_INSTALL`, `HFSS_LAUNCHER`, license environment, `DISPLAY` and `XAUTHORITY` in the private 2021 profile. The executable pin must come from an independent installation review; see [native 2021 checks](legacy-2021.md).
+
+```bash
+set -eu
+umask 077
+source /path/to/private-2021-profile.sh
+skill=/absolute/path/to/hfss
+ctl() { python3 -I -S -B "$skill/scripts/controller_2021.py" "$@"; }
+ctl check                       # component integrity only; never opens AEDT
+: "${DISPLAY:?}" "${XAUTHORITY:?}" "${HFSS_INSTALL:?}" "${HFSS_LAUNCHER:?}"
+: "${HFSS_2021_SHA256:?set the previously approved ansysedt.exe SHA-256}"
+lab=$(mktemp -d); lab=$(cd "$lab" && pwd -P)
+src=/absolute/path/to/reviewed/vendor/Tee.aedt
+mkdir -m 700 "$lab/copy"
+cp "$src" "$lab/copy/Tee.aedt"
+cp "${src%.aedt}.PDF" "$lab/copy/Tee.PDF"  # vendor companion; avoid modal prompts
+cmp "$src" "$lab/copy/Tee.aedt"
+```
+
+**Stop for review here.** Only use the reviewed, self-contained native Tee example with `TeeModel` active and `offset=0in`. Verify dependencies, materials, companion files, links and result destinations, ownership and permissions. Use ASCII installation and copy paths, design names, variables and values for this IronPython adapter. No other desktop for this login. The original must be a separate closed file, never a hard link or the copy itself. The marker attests manual review, not automatic isolation. Use separate new absolute paths for doctor and launch. Neither starts a solver.
+
+```bash
+: > "$lab/copy/.reviewed-copy"   # only after review
+opts=(--source "$src" --project "$lab/copy/Tee.aedt" --design TeeModel \
+      --variable offset --pin-2021 "$HFSS_2021_SHA256")
+ctl doctor --run-dir "$lab/check" "${opts[@]}"
+run="$lab/run"
+ctl launch --run-dir "$run" "${opts[@]}"
+```
+
+`doctor` may run the vendor version probes. Inspect `doctor.json` and confirm the selected site environment before launch. The GUI uses the existing Controller's `-RunScript` startup and single-threaded Relay. It can take up to 460 s to become ready. **Never launch again on a timeout** without reconciling the first attempt. Record the session ID, PID, Linux start ticks and Relay instance in `binding.json`. Keep this run exclusive; no concurrent manual edits or other clients. Retain the run path across SSH sessions.
+
+## Reproduce the ten separate calls
+
+Each `step` starts a short-lived Python client, **not** another AEDT. It binds the same process and active project and sends one isolated IronPython request. Run one line at a time and check each result. The third call must fail with the specific stale-value diagnostic; a different failure is not an acceptable negative test.
+
+```bash
+step() { ctl step --run-dir "$run" --key "$1" "${@:2}"; }
+step 01 open --expect 0in
+step 02 read --expect 0in
+if step 03 change --expect 0.2in --value 0.1in 2>"$lab/negative.txt"; then
+    echo 'Unacceptable stale write' >&2; exit 1
+fi
+grep -F 'stale expected value rejected' "$lab/negative.txt"
+step 04 read --expect 0in
+cmp "$src" "$lab/copy/Tee.aedt"
+step 05 change --expect 0in --value 0.1in
+step 06 read --expect 0.1in
+step 07 save --expect 0.1in
+sha256sum "$src" "$lab/copy/Tee.aedt"
+```
+
+Compare the original against `original_sha256` and the copy against the returned `saved_sha256`. Require a changed copy. Only after the two independent checks, set `saved` to the reviewed copy hash, then:
+
+```bash
+step 08 reopen --expect 0.1in --saved-sha256 "$saved"
+step 09 read --expect 0.1in
+step 10 close --expect 0.1in --saved-sha256 "$saved"
+sha256sum "$src" "$lab/copy/Tee.aedt"
+```
+
+Confirm the hashes still match. Each `step-KEY/` keeps the request, submission and result. Inspect captured AEDT messages as well as the script return. Only `COMPLETED` + `RETURNED` + matching session/task/hash/identity and expected before/after values are successful. A save alone does not prove persistence. These operations do not prove solve convergence; use a **separate** [batch run](batch.md) for that.
+
+**Recovery and shutdown.** A wait limit (`--timeout`, 160 s by default) never cancels work. If `pending.json` exists, `ctl collect --run-dir "$run"` only retrieves the previous result; it never submits. Do not reuse a key, replace a failed request with another key or clear the pending record by hand. For a missing task ID, orphan, dead PID, unexpected script failure, lease or modal prompt, stop and inspect `sessions/<id>/{session.json,status/,tasks/,logs/}` and the private copy. A released lease is different from an expired one. Controller `stop` only pauses delivery. After verifying the project is closed, end the **dedicated** desktop and display via the approved job supervisor; confirm all owned processes and licenses have been released. Never kill by process name.
+
+To test source packaging offline, run `python3 -B -m unittest discover -s tests` at the repository root. Set `HFSS_TEST_CONTROLLER` to the authorized source directory to include the ZIP-to-Relay rehearsal; otherwise that test is skipped. It uses the actual pinned transport and task functions with a simulated desktop. No display, license or remote server is used.
+
+The previous live evidence was for the named vendor fixture and the pinned runtime, not arbitrary historical designs, Linux distributions or this new packaging workflow. Offline protocol tests and `check` are not live certification.

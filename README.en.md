@@ -1,6 +1,6 @@
 # HFSS Agent Skill
 
-**Give an agent a Linux HFSS project and get back a checked S-parameter file.** The skill uses native AEDT batch commands and ScriptEnv over SSH. No persistent custom controller required.
+**Give an agent a Linux HFSS project and get back a checked S-parameter file.** The skill uses native AEDT batch commands and ScriptEnv over SSH. The default workflow needs no persistent custom controller.
 
 [简体中文](README.md) · English　|　[Quick start](#quick-start) · [Batch](hfss/references/batch.md) · [Live sessions](hfss/references/grpc.md) · [MIT](LICENSE)
 
@@ -19,6 +19,11 @@ The plot comes from a Linux AEDT 2026 R1 run. The first export failed **after a 
 | Is this the expected file? | `extract-existing` checks port labels, impedance and the full grid. `collect` rechecks the digest. Review physical reference planes separately. |
 
 In a separate test, AEDT 2024 R1 exited with code `0` on an unsolved export. The helper rejected it based on the log. Process completion, convergence and file validation are separate checks.
+
+## Choose a distribution
+
+- **Core / repository ZIP:** native batch and supported official session APIs need no Controller. For Linux **2021 R1** follow the [pinned workflow](hfss/references/legacy-2021.md) instead of the unpinned quick start below. Build with `python3 -B tools/build_skill.py --output /path/to/core.zip`.
+- **Optional authorized bundle:** only for repeated calls to a dedicated Linux 2021 R1 GUI where native delivery is unavailable. The repository contains the client, lock and builder, **not** the separately licensed Controller source. Authorized operators can [build offline, preflight and reproduce ten calls](hfss/references/controller-2021.md) with the matching checkout. Copy all of `hfss/`. Never auto-install, switch versions or attach to an arbitrary GUI. The Skill's MIT license does not cover Controller.
 
 ## Quick start
 
@@ -44,4 +49,4 @@ Read `inventory.designs`, then repeat with `--design TeeModel` and a new directo
 
 **v0.2.0-alpha.1** · The example used Direct solver settings compatible with manual HPC. The 2024 R1 test covered inventory and error detection; licensing blocked a fresh solve there. Verification covers labeled Touchstone 1.x S data with one positive real reference impedance. Run `python -B -m unittest discover -s tests` without AEDT.
 
-**Local candidate:** [2021 R1 pin, native staging and repeated GUI tasks](hfss/references/legacy-2021.md). Tested on a vendor fixture, not arbitrary historical projects. The optional later-build session experiments are described in the [interactive guide](hfss/references/grpc.md).
+**2021 R1:** Native staging and the dedicated Controller session were exercised on a vendor fixture, not arbitrary historical projects. The new packaged client was tested offline, not on a live desktop. The optional later-build session experiments are described in the [interactive guide](hfss/references/grpc.md).

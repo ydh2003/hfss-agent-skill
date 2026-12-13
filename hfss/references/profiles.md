@@ -13,6 +13,8 @@ Confirm the returned identity against the project or user-provided target. Keep 
 
 ## Place the helpers on the server
 
+For 2021.1.0 use the [pinned native workflow](legacy-2021.md). If native repeated delivery is insufficient, the [optional dedicated GUI](controller-2021.md) requires a separate authorized bundle and existing X11 environment. Do not apply a newer profile or run the gRPC probe as a prerequisite to batch.
+
 The client can run Windows, macOS or Linux with OpenSSH. The bundled helpers run on Linux with Bash and the selected AEDT installation's CPython. Copy [aedt.sh](../scripts/aedt.sh) and [session.py](../scripts/session.py) into the same user-owned server directory via SSH or SFTP. Start from [the installation profile](../assets/aedt-profile.example.sh) and copy it to a private shell file for each AEDT installation. The profile is executable shell content and should come from the operator.
 
 Set `HFSS_INSTALL` to the directory reported by the selected AEDT's `GetExeDir()`. Set `HFSS_LAUNCHER` to the actual executable or an executable site wrapper that accepts the native AEDT flags. Select the matching bundled CPython, its library directory when required, and the directory containing that build's `ScriptEnv.py`. A shell launched through SSH may need the site's normal license or GUI environment sourced by the profile or launcher.

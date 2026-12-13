@@ -1,6 +1,6 @@
 # HFSS Agent Skill
 
-**让 Agent 通过 SSH 操作 Ansys HFSS，从盘点工程到交付可核验的 S 参数。** 使用 AEDT 原生批处理和 ScriptEnv，不需要常驻控制服务。
+**让 Agent 通过 SSH 操作 Ansys HFSS，从盘点工程到交付可核验的 S 参数。** 默认使用 AEDT 原生批处理和 ScriptEnv，不需要常驻控制服务。
 
 简体中文 · [English](README.en.md)　|　[快速开始](#快速开始) · [批处理](hfss/references/batch.md) · [交互会话](hfss/references/grpc.md) · [MIT](LICENSE)
 
@@ -19,6 +19,15 @@
 | 文件能交给电路端吗？ | `extract-existing` 对照端口标签、阻抗和完整频率网格，`collect` 再核对文件摘要。物理参考面仍需人工确认。 |
 
 在另一次无解测试中，AEDT 2024 R1 返回了退出码 `0`，但日志报错。工具将任务标为失败。**进程退出、数值收敛和文件有效是三件事。**
+
+## 选择安装包
+
+| 场景 | 安装内容 |
+|---|---|
+| 盘点、限定求解、导出或官方接口交互 | 默认仓库或轻量包即可，**不依赖 Controller**。2021 R1 请先读[安装指纹与工程保护](hfss/references/legacy-2021.md)，不要照搬下方无指纹示例。 |
+| Linux 2021 R1 需要连续操作同一 GUI，且官方接口无法持续投递 | 使用[可选兼容包](hfss/references/controller-2021.md)。启动专用 GUI，不接管任意窗口。完整复制 `hfss/`，包含可选运行时。 |
+
+运行 `python3 -B tools/build_skill.py --output /path/to/core.zip` 可构建轻量包。GitHub 源码包含接入客户端、版本锁和打包工具，**不含另行授权的 Controller 源码**。获准使用者可从匹配的 Controller 源码构建内部兼容包，步骤见[离线打包、预检和十次独立请求](hfss/references/controller-2021.md)。Controller 保留自己的许可证，不适用本仓库的 MIT 许可；没有自动下载或自动降级。
 
 ## 快速开始
 
@@ -51,4 +60,4 @@ python3 hfss/scripts/batch.py inspect --project "$project" --run-dir "$lab/list"
 
 Linux AEDT 2026 R1 已在厂商 Tee 示例上完成单核自动 HPC 定向求解、指定 variation 的三端口导出和关联校验。详见[批处理选项](hfss/references/batch.md)。独立 Python 3.13 + PyAEDT 使用本地 UDS 重连同一进程、修改副本并保存重开，见[交互路线](hfss/references/grpc.md)。同一安装上还验证了 PyAEDT-MCP 的 stdio 连接、项目和设计枚举、配置导出与保留进程断开。不是 2024 R1 或 MCP 全功能验收。
 
-**本地候选**：[2021 R1 固定安装、原生副本与同一 GUI 任务](hfss/references/legacy-2021.md)。仅验证厂商样例，不代表任意旧工程已验收。
+**2021 R1 范围**：原生批处理和配合 Controller 的专用 GUI 曾在厂商样例实测。新打包入口仅做离线协议回归，不代表任意旧工程或任意已有 GUI 已验收。
